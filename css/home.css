@@ -1,0 +1,132 @@
+/* หน้าแรก: แบนเนอร์ ตัวเลข ปุ่มประเภท ของที่ Claude ขอ เพิ่งเข้าคลัง */
+
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 26px 44px;
+  border-radius: var(--r-hero);
+  background: var(--tile);
+}
+.hero-text { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-size: 15px; font-weight: 700; color: var(--accent-text); }
+.hero h1 { font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.hero p { margin-top: 2px; font-size: 15.5px; color: var(--ink-2); }
+.hero-actions { display: flex; gap: 12px; margin-top: 10px; }
+.stats { flex: 0 0 auto; display: flex; }
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding-left: 28px;
+  margin-left: 28px;
+  border-left: 2px solid var(--card-border);
+}
+.stat b { font-size: 40px; font-weight: 700; line-height: 1.1; color: var(--accent-text); }
+.stat:first-child b { color: var(--ink); }
+.stat span { font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+
+.type-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--tile);
+  color: var(--ink);
+  text-align: left;
+  transition: background 0.15s ease;
+}
+.type-tile:hover { background: var(--card-border); }
+.type-icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.type-icon .icon { width: 22px; height: 22px; }
+.type-icon.std { background: var(--gold); color: #1D1D1F; }
+.type-icon.image { background: var(--violet); color: #FFFFFF; }
+.type-icon.audio { background: var(--gold-soft); color: var(--gold-text); }
+.type-icon.video { background: var(--accent-soft); color: var(--accent-text); }
+.type-icon.brand { background: var(--brand-tile-bg); color: var(--brand-tile-fg); }
+.type-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.type-text b { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.type-text span { font-size: 13.5px; color: var(--ink-2); white-space: nowrap; }
+
+.panel-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 20px;
+  border: 2px solid var(--card-border);
+  border-bottom-width: 4px;
+  border-radius: var(--r-panel);
+}
+.panel-box h2, .section-head h2 { font-size: 19px; font-weight: 700; }
+.panel-box h2 .count { color: var(--ink-2); font-weight: 500; }
+.req-row { display: flex; align-items: center; gap: 12px; }
+.req-num {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.req-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.req-text b { font-size: 14.5px; font-weight: 600; }
+.req-text span { font-size: 12.5px; color: var(--ink-2); }
+.home-cmd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 2px solid var(--line);
+}
+.home-cmd > span { font-size: 13.5px; font-weight: 700; color: var(--ink-2); }
+.home-cmd code {
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  background: var(--tile);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.empty-note { font-size: 14px; color: var(--ink-2); }
+
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.section-head .btn-link { height: 30px; padding: 0; font-size: 14.5px; }
+.recent { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+
+/* แล็ปท็อป 1366 × 768: ลดระยะ หัวเรื่อง 28px ซ่อนกล่อง "หรือสั่ง Claude Code" (ต้องอยู่ท้ายไฟล์) */
+@media (max-height: 800px) {
+  .home { padding: 16px 28px; gap: 14px; }
+  .hero { padding: 18px 36px; }
+  .hero h1 { font-size: 28px; }
+  .home-cmd { display: none; }
+}
+
+/* จอเตี้ยมาก (~690px เช่น Windows ขยาย 125%) */
+@media (max-height: 720px) {
+  .home { padding: 12px 28px; gap: 12px; }
+  .hero { padding: 14px 32px; }
+  .hero h1 { font-size: 24px; }
+  .hero p { font-size: 14px; }
+  .hero-actions { margin-top: 6px; }
+  .stat b { font-size: 32px; }
+  .type-tile { padding: 10px 14px; }
+  .panel-box { gap: 10px; padding: 14px 18px 16px; }
+  .recent-grid .thumb { aspect-ratio: 16 / 10; }
+}

@@ -1,0 +1,209 @@
+// คุยกับ GitHub ทั้งหมดอยู่ในไฟล์นี้ไฟล์เดียว (GitHub REST API จากเบราว์เซอร์โดยตรง ไม่มีเซิร์ฟเวอร์ของเราเอง)
+// กุญแจ (token) เก็บในเบราว์เซอร์ของผู้ใช้เท่านั้น: ติ๊ก "จำ" = localStorage ไม่ติ๊ก = sessionStorage
+// ห้ามส่งกุญแจไปที่ไหนนอกจาก api.github.com
+
+import { OWNER, REPO, BRANCH, USE_SAMPLE } from "./config.js";
+
+const API = "https://api.github.com";
+const TOKEN_KEY = "ea-gh-token";
+const EXPIRY_KEY = "ea-gh-token-expiry";
+const SNOOZE_KEY = "ea-key-warn-snooze";
+
+const safe = (fn, fallback = null) => { try { return fn(); } catch { return fallback; } };
+
+// ---------- กุญแจ ----------
+export function getToken() {
+  return safe(() => localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || "", "");
+}
+export function saveToken(token, remember) {
+  safe(() => { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); });
+  safe(() => (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token));
+}
+// ปุ่ม "ออกจากระบบ" ลบกุญแจออกจากเครื่อง
+export function clearToken() {
+  safe(() => { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(EXPIRY_KEY); });
+}
+export const looksLikeToken = (s) => /^github_pat_[A-Za-z0-9_]{20,}$/.test((s || "").trim());
+
+// วันหมดอายุ: อ่านจาก header github-authentication-token-expiration ที่ GitHub ส่งกลับมา
+// (ถ้าเบราว์เซอร์อ่าน header นี้ไม่ได้ ใช้วันที่เชื่อมต่อ + 1 ปี ตามที่สอนให้ตั้งไว้)
+export function keyExpiry() {
+  const saved = safe(() => localStorage.getItem(EXPIRY_KEY));
+  if (saved) return new Date(saved);
+  if (USE_SAMPLE) { const d = new Date(); d.setDate(d.getDate() + 5); return d; }
+  return null;
+}
+function rememberExpiry(res) {
+  const raw = res.headers.get("github-authentication-token-expiration");
+  if (!raw) return false;
+  const d = new Date(raw.replace(" ", "T").replace(" ", ""));
+  if (!isNaN(d)) safe(() => localStorage.setItem(EXPIRY_KEY, d.toISOString()));
+  return !isNaN(d);
+}
+export function snoozeKeyWarning() {
+  safe(() => localStorage.setItem(SNOOZE_KEY, String(Date.now() + 24 * 3600 * 1000)));
+}
+export const keyWarningSnoozed = () => Number(safe(() => localStorage.getItem(SNOOZE_KEY), 0)) > Date.now();
+
+// ---------- ข้อผิดพลาดที่บอกผู้ใช้ได้ชัด ----------
+export class GitHubError extends Error {
+  constructor(kind, message, status) { super(message); this.kind = kind; this.status = status; }
+}
+
+// เมื่อกุญแจหมดอายุ (401) ให้ app.js พาไปหน้าต่ออายุ
+let onUnauthorized = () => {};
+export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
+
+const enc = (path) => path.split("/").map(encodeURIComponent).join("/");
+
+async function request(path, { method = "GET", body, raw = false, token = getToken(), quiet401 = false } = {}) {
+  let res;
+  try {
+    res = await fetch(API + path, {
+      method,
+      cache: "no-store",
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new GitHubError("offline", "เชื่อมต่อ GitHub ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
+  }
+  rememberExpiry(res);
+  if (res.ok) return raw ? res : res.status === 204 ? null : res.json();
+
+  if (res.status === 401) {
+    if (!quiet401) onUnauthorized();
+    throw new GitHubError("unauthorized", "กุญแจใช้ไม่ได้แล้ว (หมดอายุหรือถูกยกเลิก) ต่ออายุกุญแจแล้วลองใหม่", 401);
+  }
+  if ((res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0") {
+    const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
+    const mins = Math.max(1, Math.ceil((reset - Date.now()) / 60000));
+    throw new GitHubError("ratelimit", `ใช้ GitHub ครบโควตาชั่วโมงนี้แล้ว (5,000 ครั้ง) รออีกประมาณ ${mins} นาทีแล้วลองใหม่`, res.status);
+  }
+  let detail = "";
+  try { detail = (await res.json()).message || ""; } catch { /* ไม่มีข้อความ */ }
+  if (res.status === 404) throw new GitHubError("notfound", "ไม่พบ" + (detail ? " (" + detail + ")" : ""), 404);
+  if (res.status === 403) throw new GitHubError("forbidden", "กุญแจนี้ไม่มีสิทธิ์ทำสิ่งนี้ ตรวจว่าตั้ง Contents เป็น Read and write แล้ว", 403);
+  if (res.status === 409 || res.status === 422) throw new GitHubError("conflict", "มีคนแก้คลังพร้อมกัน ลองใหม่อีกครั้ง" + (detail ? " (" + detail + ")" : ""), res.status);
+  throw new GitHubError("other", `GitHub ตอบกลับผิดพลาด (${res.status}) ${detail}`, res.status);
+}
+
+// ---------- ทดสอบการเชื่อมต่อ (หน้าเชื่อมต่อ ขั้นที่ 3) ----------
+// บอกชัด ๆ ว่าผิดตรงไหน: กุญแจผิด / ไม่มีสิทธิ์เข้าคลัง / ยังไม่ได้รับเชิญ
+export async function testConnection(token) {
+  if (USE_SAMPLE) {
+    await new Promise((r) => setTimeout(r, 700));
+    const exp = new Date(); exp.setFullYear(exp.getFullYear() + 1);
+    return { ok: true, simulated: true, expiresAt: exp };
+  }
+  let repo;
+  try {
+    repo = await request(`/repos/${OWNER}/${REPO}`, { token, quiet401: true });
+  } catch (e) {
+    if (e.kind === "unauthorized") throw new GitHubError("unauthorized", "GitHub ไม่รับกุญแจนี้ ตรวจว่าคัดลอกมาครบ และยังไม่หมดอายุ");
+    if (e.kind === "notfound") throw new GitHubError("norepo", `กุญแจนี้ไม่มีสิทธิ์เข้าคลัง ${REPO} ตรวจว่าตอนสร้างกุญแจเลือก Resource owner เป็น ${OWNER} และเลือกคลัง ${REPO} แล้ว ถ้าองค์กรต้องอนุมัติกุญแจ ให้ผู้ดูแลกดอนุมัติก่อน`);
+    throw e;
+  }
+  if (!repo.permissions?.push) {
+    throw new GitHubError("readonly", `กุญแจนี้อ่านคลังได้ แต่ส่งไฟล์เข้าคลังไม่ได้ ตั้ง Contents เป็น Read and write แล้วลองใหม่`);
+  }
+  const user = await request("/user", { token, quiet401: true }).catch(() => null);
+  // เบราว์เซอร์อ่าน header วันหมดอายุไม่ได้ (GitHub ไม่เปิดให้อ่านข้ามเว็บ) จึงใช้วันที่เชื่อมต่อ + 1 ปี ตามที่สอนให้ตั้ง
+  let expiresAt = null;
+  if (!expiresAt) {
+    expiresAt = new Date(); expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+    safe(() => localStorage.setItem(EXPIRY_KEY, expiresAt.toISOString()));
+  }
+  return { ok: true, login: user?.login || "", expiresAt, private: repo.private };
+}
+
+// ---------- อ่าน ----------
+export const whoAmI = () => request("/user");
+
+// ไฟล์ JSON ในคลัง (catalog.json, tags.json, standard.json, grades.json)
+export async function readJson(path) {
+  const res = await request(`/repos/${OWNER}/${REPO}/contents/${enc(path)}?ref=${BRANCH}`, { raw: true });
+  return JSON.parse(await res.text());
+}
+
+// ไฟล์จริง เป็น Blob (เก็บไว้ในหน่วยความจำ ไม่โหลดซ้ำ)
+const blobCache = new Map();
+export function fileBlob(path) {
+  if (!blobCache.has(path)) {
+    const p = request(`/repos/${OWNER}/${REPO}/contents/${enc(path)}?ref=${BRANCH}`, { raw: true })
+      .then((res) => res.blob())
+      .catch((e) => { blobCache.delete(path); throw e; });
+    blobCache.set(path, p);
+  }
+  return blobCache.get(path);
+}
+const urlCache = new Map();
+export async function fileUrl(path) {
+  if (!urlCache.has(path)) urlCache.set(path, URL.createObjectURL(await fileBlob(path)));
+  return urlCache.get(path);
+}
+export const cachedUrl = (path) => urlCache.get(path) || "";
+
+// รายชื่อไฟล์ในโฟลเดอร์ (ใช้หาไฟล์ meta / ไฟล์แก้ไข / ไฟล์ในโฟลเดอร์ชุดเฟรม)
+export async function listDir(path) {
+  try { return await request(`/repos/${OWNER}/${REPO}/contents/${enc(path)}?ref=${BRANCH}`); }
+  catch (e) { if (e.kind === "notfound") return []; throw e; }
+}
+
+// ---------- เขียน: ทุกการกดเป็น commit เดียว (Git Trees API) ----------
+// changes: [{ path, text }] เขียนไฟล์ข้อความ · [{ path, base64 }] เขียนไฟล์ทั่วไป
+//          [{ path, from }] ย้าย/คัดลอกไฟล์เดิม (ใช้ blob เดิม ไม่ต้องอัปโหลดใหม่) · [{ path, remove: true }] ลบ
+export async function commit(message, changes, { retries = 2 } = {}) {
+  const base = `/repos/${OWNER}/${REPO}/git`;
+  for (let attempt = 0; ; attempt++) {
+    const ref = await request(`${base}/ref/heads/${BRANCH}`);
+    const parent = ref.object.sha;
+    const parentCommit = await request(`${base}/commits/${parent}`);
+    const needsTree = changes.some((c) => c.from);
+    const tree = needsTree ? await request(`${base}/trees/${parentCommit.tree.sha}?recursive=1`) : null;
+    const shaOf = (p) => tree?.tree.find((x) => x.path === p && x.type === "blob")?.sha;
+
+    const entries = [];
+    for (const c of changes) {
+      if (c.remove) { entries.push({ path: c.path, mode: "100644", type: "blob", sha: null }); continue; }
+      if (c.from) {
+        const sha = shaOf(c.from);
+        if (!sha) throw new GitHubError("notfound", "ไม่พบไฟล์ " + c.from + " ในคลัง (อาจถูกย้ายไปแล้ว) กด ซิงก์ แล้วลองใหม่");
+        entries.push({ path: c.path, mode: "100644", type: "blob", sha });
+        continue;
+      }
+      const blob = await request(`${base}/blobs`, {
+        method: "POST",
+        body: c.text !== undefined ? { content: c.text, encoding: "utf-8" } : { content: c.base64, encoding: "base64" },
+      });
+      entries.push({ path: c.path, mode: "100644", type: "blob", sha: blob.sha });
+    }
+    const newTree = await request(`${base}/trees`, { method: "POST", body: { base_tree: parentCommit.tree.sha, tree: entries } });
+    const newCommit = await request(`${base}/commits`, { method: "POST", body: { message, tree: newTree.sha, parents: [parent] } });
+    try {
+      await request(`${base}/refs/heads/${BRANCH}`, { method: "PATCH", body: { sha: newCommit.sha, force: false } });
+      return newCommit.sha;
+    } catch (e) {
+      // มีคนส่งไฟล์เข้าคลังพร้อมกัน: เริ่มใหม่จาก commit ล่าสุด (ห้ามบังคับเขียนทับ)
+      if (e.kind === "conflict" && attempt < retries) continue;
+      throw e;
+    }
+  }
+}
+
+// อ่านไฟล์เป็น base64 สำหรับส่งขึ้น GitHub
+export function toBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1]);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+}
+
+export const githubUrl = (path) => `https://github.com/${OWNER}/${REPO}/blob/${BRANCH}/${enc(path)}`;

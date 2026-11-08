@@ -1,0 +1,143 @@
+/* ตัวแปรสี ฟอนต์ ระยะ มุมโค้ง (CI ล็อกตามหัวข้อ 3 ของ BRIEF ห้ามเปลี่ยน)
+   ค่ามาจาก docs/design-mockup/Library.dc.html (const L / const D และค่าที่ทับใน T) */
+
+:root {
+  color-scheme: light;
+
+  /* สีหลักของแบรนด์ (ใช้ตรง ๆ ได้ทั้งสองโหมด) */
+  --violet: #753BBD;
+  --violet-edge: #4A1F8C;
+  --marigold: #FFB81C;
+  --marigold-edge: #C68800;
+  --night: #101820;
+  --lavender: #E9DDF7;
+
+  /* โหมดสว่าง */
+  --page: #FFFFFF;          /* พื้นหลังพื้นที่เนื้อหา */
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --surface-2: #EDEDF0;
+  --tile: #F5F5F7;          /* แผ่นพื้นแบบ Apple: แบนเนอร์ ปุ่มประเภท ช่องค้นหา */
+  --border: #DEDEE3;
+  --line: #F0F0F2;          /* เส้นคั่น */
+  --card-border: #E5E5EA;
+  --card-border-hover: #C7C7CC;
+  --ink: #1D1D1F;
+  --ink-2: #5E5E66;
+  --accent: #753BBD;
+  --accent-edge: #4A1F8C;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #F0E9FA;
+  --accent-text: #6A32AE;
+  --gold: #FFB81C;
+  --gold-strong: #C68800;
+  --gold-soft: #FFF2D6;
+  --gold-text: #8A5F00;
+  --stage: #241147;
+  --warn: #B42318;
+  --warn-soft: #FDECEA;
+  --ok: #2E7D5B;
+  --overlay: rgba(16, 24, 32, 0.45);
+  --chip-count: rgba(255, 255, 255, 0.22);
+  --menu-shadow: 0 16px 40px rgba(16, 24, 32, 0.18);
+  --seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --thumb-bg: #EDEDF0;
+  --check-a: #E4E4E8;
+  --check-b: #F7F7F9;
+  --wave: #C68800;
+  --cat-std: #C68800;
+  --cat-audio: #C68800;
+  --cat-video: #4A1F8C;
+  --brand-tile-bg: #1D1D1F;
+  --brand-tile-fg: #FFFFFF;
+
+  /* ตัวอักษร */
+  --font: "Anuphan", sans-serif;
+  --mono: "JetBrains Mono", monospace;
+
+  /* มุมโค้ง */
+  --r-sm: 10px;
+  --r-md: 12px;
+  --r-btn: 14px;
+  --r-card: 18px;
+  --r-panel: 20px;
+  --r-hero: 28px;
+
+  --topbar-h: 72px;
+  --side-w: 252px;
+  --side-w-collapsed: 76px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0B0D12;
+    --bg: #0B0D12;
+    --surface: #15171E;
+    --surface-2: #1D2029;
+    --tile: #1C1C1E;
+    --border: #2A2E39;
+    --line: #2C2C2E;
+    --card-border: #2C2C2E;
+    --card-border-hover: #48484A;
+    --ink: #F5F5F7;
+    --ink-2: #A1A1AA;
+    --accent: #A47CE8;
+    --accent-edge: #7A55C0;
+    --accent-ink: #14091F;
+    --accent-soft: #261B3B;
+    --accent-text: #C6AEF5;
+    --gold-strong: #FFB81C;
+    --gold-soft: #33270C;
+    --gold-text: #FFB81C;
+    --warn: #FF8A80;
+    --warn-soft: #3A1A18;
+    --ok: #6FCF97;
+    --overlay: rgba(0, 0, 0, 0.62);
+    --chip-count: rgba(20, 9, 31, 0.16);
+    --thumb-bg: #1D2029;
+    --check-a: #232631;
+    --check-b: #191B22;
+    --wave: #FFB81C;
+    --cat-audio: #FFB81C;
+    --cat-video: #C6AEF5;
+    --brand-tile-bg: #F5F5F7;
+    --brand-tile-fg: #1D1D1F;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0B0D12;
+  --bg: #0B0D12;
+  --surface: #15171E;
+  --surface-2: #1D2029;
+  --tile: #1C1C1E;
+  --border: #2A2E39;
+  --line: #2C2C2E;
+  --card-border: #2C2C2E;
+  --card-border-hover: #48484A;
+  --ink: #F5F5F7;
+  --ink-2: #A1A1AA;
+  --accent: #A47CE8;
+  --accent-edge: #7A55C0;
+  --accent-ink: #14091F;
+  --accent-soft: #261B3B;
+  --accent-text: #C6AEF5;
+  --gold-strong: #FFB81C;
+  --gold-soft: #33270C;
+  --gold-text: #FFB81C;
+  --warn: #FF8A80;
+  --warn-soft: #3A1A18;
+  --ok: #6FCF97;
+  --overlay: rgba(0, 0, 0, 0.62);
+  --chip-count: rgba(20, 9, 31, 0.16);
+  --thumb-bg: #1D2029;
+  --check-a: #232631;
+  --check-b: #191B22;
+  --wave: #FFB81C;
+  --cat-audio: #FFB81C;
+  --cat-video: #C6AEF5;
+  --brand-tile-bg: #F5F5F7;
+  --brand-tile-fg: #1D1D1F;
+}

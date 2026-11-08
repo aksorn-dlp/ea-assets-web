@@ -1,0 +1,92 @@
+/* จอแคบ (มือถือ และแท็บเล็ตแนวตั้ง) ไม่เกิน 760px
+   เมนูซ้ายย่อเหลือไอคอนเสมอ (app.js ใส่ class side-collapsed ให้) · เนื้อหาเรียงแถวเดียวและเลื่อนได้
+   แผงรายละเอียดและหน้าต่างลอยขยายเต็มจอ */
+
+@media (max-width: 760px) {
+  .side-toggle { display: none; }
+  .app.side-collapsed .sidebar { width: 60px; padding: 10px 6px; }
+  .app.side-collapsed .brand-mark { width: 34px; height: 34px; }
+  .app.side-collapsed .btn-add-side { padding: 0; justify-content: center; }
+  .side-item, .side-item.nav { padding: 0; height: 40px; }
+
+  /* แถบบน */
+  .topbar { flex: 0 0 60px; gap: 8px; padding: 0 12px; }
+  .search { padding: 0 14px; height: 44px; min-width: 0; }
+  .search .icon { display: none; }
+  .search input { font-size: 15px; }
+  .grade-btn { padding: 0 10px; }
+  .grade-btn .grade-text, .grade-btn .chev { display: none; }
+  .grade-menu { width: min(330px, calc(100vw - 80px)); }
+  .key-warn { flex-wrap: wrap; margin: 8px 12px 0; }
+  .key-warn-text { flex-basis: calc(100% - 40px); }
+
+  /* หน้าแรก */
+  .home { padding: 12px; gap: 12px; }
+  .hero { flex-direction: column; align-items: stretch; gap: 16px; padding: 18px; }
+  .hero h1 { font-size: 24px; }
+  .hero-actions { flex-wrap: wrap; }
+  .hero-actions .btn { flex: 1 1 auto; padding: 0 14px; }
+  .stats { justify-content: space-between; }
+  .stat { padding-left: 14px; margin-left: 14px; }
+  .stat:first-child { padding-left: 0; margin-left: 0; border-left: 0; }
+  .stat b { font-size: 30px; }
+  .type-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .home-bottom { grid-template-columns: minmax(0, 1fr); }
+  .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+  /* คลังสื่อ */
+  .lib-head { padding: 6px 12px 10px; gap: 8px; }
+  .lib-title-row h1 { font-size: 20px; }
+  .sort { margin-left: 0; }
+  .view-tools { margin-left: 0; flex-wrap: wrap; }
+  .seg button { padding: 0 8px; }
+  .lib-scroll { padding: 12px; }
+  /* การ์ดแคบ: ปุ่มคัดลอกเหลือแต่ไอคอน (ชื่อปุ่มยังอ่านได้ด้วยโปรแกรมอ่านหน้าจอ) */
+  .copy-btn .swap { display: none; }
+  .copy-btn { padding: 0 8px; height: 32px; }
+  .lib-grid, .lib-grid.size-m { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 10px; }
+  .lib-grid.size-l { grid-template-columns: minmax(0, 1fr); }
+  .filter-menu { min-width: 200px; max-width: calc(100vw - 90px); }
+  .detail { position: fixed; inset: 0; z-index: 30; margin: 0; border-radius: 0; border: 0; }
+  .d-scroll { margin: 0; padding: 14px 16px 24px; scrollbar-gutter: auto; }
+  .detail.anim-in { animation-name: detail-in-full; }
+  @keyframes detail-in-full { from { transform: translateX(100%); } to { transform: none; } }
+
+  /* หน้าต่างลอย: เต็มจอ */
+  .overlay { padding: 0; align-items: stretch; }
+  .upload, .rules, .confirm { max-width: none; max-height: none; height: 100%; border-radius: 0; }
+  .confirm { height: auto; align-self: center; margin: 12px; border-radius: 18px; }
+  .up-head { padding: 12px 16px; }
+  .up-body { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
+  .up-two { grid-template-columns: minmax(0, 1fr); }
+  .up-foot { flex-direction: column; align-items: stretch; padding: 10px 16px; }
+  .up-foot-btns .btn { flex: 1 1 0; }
+  .tag-menu { width: calc(100vw - 32px); }
+  .rules-table { display: block; overflow-x: auto; white-space: nowrap; }
+
+  /* ใช้กับ Claude · ถังขยะ · จัดการคลัง */
+  .cl, .simple-page { padding: 14px 12px; }
+  .cl-head { flex-direction: column; align-items: flex-start; }
+  .cl-head h1 { font-size: 24px; }
+  .cl-cols, .tags-cols, .slot-grid, .slot-new-fields { grid-template-columns: minmax(0, 1fr); }
+  .trash-row { flex-wrap: wrap; }
+  .trash-thumb { flex-basis: 72px; }
+  .trash-text { flex-basis: calc(100% - 90px); }
+  .pend-top { flex-wrap: wrap; }
+  .std-lead { flex-direction: column; align-items: stretch; }
+  .slot-actions { flex-wrap: wrap; }
+
+  /* หน้าเชื่อมต่อ */
+  .cn-page { padding: 12px; align-items: flex-start; }
+  .cn-card { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .cn-aside { gap: 14px; padding: 18px; }
+  .cn-steps { flex-direction: row; overflow-x: auto; }
+  .cn-step { flex: 0 0 auto; padding: 8px 10px; }
+  .cn-step-text span { display: none; }
+  .cn-main { padding: 18px; }
+  .cn-row { flex-wrap: wrap; gap: 8px 12px; }
+  .cn-k { flex-basis: auto; }
+  .cn-v { flex-basis: 100%; }
+  .cn-foot { flex-wrap: wrap; }
+  .cn-foot-btns { flex-wrap: wrap; }
+}

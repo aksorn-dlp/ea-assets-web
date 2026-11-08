@@ -1,0 +1,12 @@
+{
+  "slots": [
+    { "id": "intro", "name": "Intro", "when": "ใส่ต้นทุกคลิป", "sub": "brand/intro", "code": "INTRO 001" },
+    { "id": "outro", "name": "Outro", "when": "ใส่ท้ายทุกคลิป", "sub": "brand/outro", "code": "OUTRO 001" },
+    { "id": "music-default", "name": "เพลงพื้นหลังหลัก", "when": "ใช้เมื่อไม่ได้บอกรหัสเพลง", "sub": "audio/music", "code": "BG 001" },
+    { "id": "sfx-correct", "name": "เสียงตอบถูก", "when": "ตอนเฉลยคำตอบที่ถูก", "sub": "audio/sfx", "code": "SFX 001" },
+    { "id": "sfx-wrong", "name": "เสียงตอบผิด", "when": "ตอนเฉลยคำตอบที่ผิด", "sub": "audio/sfx", "code": "SFX 002" },
+    { "id": "logo-main", "name": "โลโก้หลัก", "when": "มุมจอและหน้าปกทุกคลิป", "sub": "brand/logos", "code": "LOGO 001" },
+    { "id": "colors", "name": "ชุดสีหลัก", "when": "สีตัวอักษร กรอบ และพื้นในคลิป", "sub": "brand/colors", "code": "COLOR 001" },
+    { "id": "font-heading", "name": "ฟอนต์หัวข้อ", "when": "ข้อความหัวข้อในคลิป", "sub": "brand/fonts", "code": "FONT 001" }
+  ]
+}

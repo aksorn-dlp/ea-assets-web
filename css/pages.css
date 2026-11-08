@@ -1,0 +1,164 @@
+/* หน้า ใช้กับ Claude · ถังขยะ · จัดการคลัง (แท็ก, ของมาตรฐาน) · หน้าต่างกฎตั้งชื่อไฟล์ */
+
+.simple-page { padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; }
+.page-head { display: flex; flex-direction: column; gap: 4px; }
+.page-head h1, .admin-head h1 { font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
+.h1-count { font-size: 15px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+.page-head p, .page-lead { max-width: 900px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.dashed-empty { padding: 48px 24px; border-radius: 20px; border: 1px dashed var(--border); text-align: center; font-size: 15px; color: var(--ink-2); }
+.muted.small, .small.muted { font-size: 13px; }
+
+/* ปุ่มเล็กเพิ่มเติม */
+.btn-small.on { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
+.btn-small.danger { color: var(--warn); }
+.btn-small.danger.armed { background: var(--warn); border-color: var(--warn); color: #FFFFFF; }
+.btn-secondary.danger { color: var(--warn); }
+
+/* ---------- ถังขยะ ---------- */
+.trash-list { display: flex; flex-direction: column; border-radius: 18px; border: 2px solid var(--card-border); border-bottom-width: 4px; overflow: hidden; }
+.trash-row { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
+.trash-row + .trash-row { border-top: 1px solid var(--border); }
+.trash-thumb { flex: 0 0 96px; border-radius: 10px; overflow: hidden; opacity: 0.7; }
+.trash-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.trash-title { font-size: 16px; font-weight: 500; }
+.trash-title b { font-weight: 700; }
+.trash-line { font-size: 13px; color: var(--ink-2); }
+.trash-days { flex: 0 0 auto; padding: 2px 10px; border-radius: 8px; background: var(--gold-soft); color: var(--gold-text); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.trash-btn { flex: 0 0 auto; height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14px; }
+
+/* ---------- จัดการคลัง ---------- */
+.admin-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.admin-head h1 { display: flex; align-items: center; gap: 10px; }
+.only-admin { padding: 2px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); font-size: 12.5px; font-weight: 700; letter-spacing: 0; }
+.admin-tabs a {
+  height: 40px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-radius: 10px;
+  color: var(--ink-2); font-size: 14.5px; font-weight: 500; white-space: nowrap;
+}
+.admin-tabs a:hover { color: var(--ink); }
+.admin-tabs a[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: var(--seg-shadow); }
+.admin-tabs .side-badge { min-width: 20px; height: 20px; font-size: 12px; }
+.tab-count { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.h2-count { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+
+.tags-cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.tags-col { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.tags-col h2 { font-size: 17px; font-weight: 700; }
+.pend-list { display: flex; flex-direction: column; border-radius: 18px; border: 2px solid var(--card-border); border-bottom-width: 4px; overflow: hidden; background: var(--surface); }
+.pend-row { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; }
+.pend-row + .pend-row { border-top: 2px solid var(--line); }
+.pend-top { display: flex; align-items: center; gap: 10px; }
+.pend-top .spacer { flex: 1 1 auto; }
+.pend-top .btn-small, .slot-actions .btn-small { height: 40px; padding: 0 14px; border-radius: 12px; font-size: 14px; }
+.pend-tag { flex: 0 0 auto; height: 30px; padding: 0 14px; border-radius: 980px; border: 2px dashed var(--gold-strong); background: var(--gold-soft); color: var(--gold-text); font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; }
+.pend-text { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; line-height: 1.5; }
+.pend-text .muted { font-size: 13px; }
+.pend-pick { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--tile); }
+.pend-pick.col { flex-direction: column; align-items: stretch; }
+.pend-pick-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.pill-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill {
+  height: 32px; padding: 0 12px; border-radius: 980px; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  font-size: 13px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center;
+}
+button.pill:hover { background: var(--tile); }
+.pill.on, .pill[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
+.pill.static { height: 28px; border: 0; background: var(--surface-2); }
+.pill.static.on { background: var(--accent-soft); }
+.tag-sets { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 18px; background: var(--tile); }
+.tag-set { display: flex; flex-direction: column; gap: 6px; }
+.tag-set-name { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+
+.std-lead { display: flex; align-items: flex-end; gap: 16px; }
+.std-lead .page-lead { flex: 1 1 auto; }
+.std-lead .btn { height: 42px; padding: 0 18px; border-radius: 12px; font-size: 14.5px; }
+.slot-new { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 18px; border: 2px solid var(--accent); border-bottom-width: 4px; background: var(--surface); }
+.slot-new-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; }
+.slot-new .field input { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 14px; }
+.slot-new-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.slot-new-foot .muted { margin-right: auto; }
+.slot-new-foot .btn { height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14px; }
+.slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.slot { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; border: 2px solid var(--card-border); border-bottom-width: 4px; background: var(--surface); }
+.slot-top { display: flex; gap: 14px; align-items: center; }
+.slot-thumb { flex: 0 0 96px; border-radius: 10px; overflow: hidden; }
+.slot-empty { height: 72px; border-radius: 10px; border: 2px dashed var(--border); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--ink-2); }
+.slot-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.slot-name { font-size: 16.5px; font-weight: 700; }
+.slot-when { font-size: 13px; color: var(--ink-2); }
+.slot-file { margin-top: 2px; font-size: 14px; }
+.slot-file.none { color: var(--gold-text); font-weight: 600; }
+.slot-name-input, .slot-when-input { height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.slot-name-input { border-color: var(--accent); font-size: 14.5px; font-weight: 700; }
+.slot-when-input { margin-top: 4px; font-size: 13px; }
+.slot-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.slot-pick { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: var(--tile); }
+.slot-cand { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: var(--surface); }
+.slot-cand-thumb { flex: 0 0 56px; border-radius: 8px; overflow: hidden; }
+.slot-cand-name { flex: 1 1 auto; min-width: 0; font-size: 14px; }
+.slot-use { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; border-bottom-width: 3px; }
+.slot-taken { flex: 0 1 auto; min-width: 0; max-width: 45%; text-align: right; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+
+/* ---------- ใช้กับ Claude ---------- */
+.cl { padding: 28px 32px; display: flex; flex-direction: column; gap: 22px; }
+.cl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.cl-head-text { display: flex; flex-direction: column; gap: 6px; max-width: 780px; }
+.cl-head h1 { font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+.cl-head p { font-size: 15.5px; line-height: 1.65; color: var(--ink-2); }
+.cl-rules-btn { height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 500; gap: 8px; }
+.cl-rules-btn .icon { width: 17px; height: 17px; }
+.cl-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 20px; align-items: start; }
+.cl-col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.cl-col h2 { font-size: 17px; font-weight: 700; }
+.cl-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 2px solid var(--card-border); border-bottom-width: 4px; }
+.cl-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; font-weight: 600; }
+.cl-card-head .btn-small { align-self: center; }
+.cl-card pre { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--tile); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.cl-note { font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.cl-steps { display: flex; flex-direction: column; border-radius: 16px; background: var(--surface); border: 2px solid var(--card-border); border-bottom-width: 4px; }
+.cl-step { display: flex; gap: 12px; padding: 14px 16px; }
+.cl-step + .cl-step { border-top: 1px solid var(--border); }
+.cl-step-num { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.cl-step-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cl-step-text b { font-size: 14.5px; font-weight: 600; }
+.cl-step-text span { font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.cl-step-text code { align-self: flex-start; margin-top: 2px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); color: var(--ink); font-family: var(--mono); font-size: 12px; word-break: break-all; }
+/* กล่องสีเข้ม: ทองบนพื้นม่วงเข้มใช้ได้ (กฎใช้ทองข้อ 3) */
+.cl-flow { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px; background: var(--stage); color: #FFFFFF; }
+.cl-flow-row { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; }
+.cl-flow-num { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 184, 28, 0.16); color: var(--marigold); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 600; }
+.cl-flow-text { flex: 1 1 auto; display: flex; flex-direction: column; }
+.cl-flow-text code { font-family: var(--mono); font-size: 12px; color: #C6AEF5; }
+
+/* ---------- หน้าต่างกฎตั้งชื่อไฟล์ ---------- */
+.rules {
+  width: 100%; max-width: 920px; max-height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px 24px;
+  border-radius: 22px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); box-shadow: 0 30px 80px rgba(16, 24, 32, 0.28);
+}
+.rules-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.rules-head { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rules-head h2 { font-size: 21px; font-weight: 700; }
+.rules-head span { font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.rules-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; font-size: 13.5px; }
+.rules-table th { padding: 10px 16px; background: var(--surface-2); font-size: 13px; font-weight: 600; text-align: left; }
+.rules-table td { padding: 7px 16px; border-top: 1px solid var(--border); }
+.rules-table .mono { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.rules-table td:last-child.mono { color: var(--ink); }
+.rules-table .prefix { font-weight: 700; color: var(--accent-text); }
+
+@media (max-height: 800px) {
+  .cl { padding: 16px 28px; gap: 14px; }
+  .cl-head h1 { font-size: 26px; }
+  .cl-head p { font-size: 14.5px; line-height: 1.55; }
+  .cl-col { gap: 8px; }
+  .cl-card { gap: 6px; padding: 10px 14px; }
+  .cl-card pre { padding: 8px 12px; font-size: 13.5px; line-height: 1.5; }
+  .cl-note { font-size: 12.5px; line-height: 1.45; }
+  .cl-step { padding: 10px 14px; }
+  .cl-flow { gap: 9px; padding: 14px; }
+  .rules-table td { padding: 5px 16px; }
+}
+/* จอเตี้ยมาก (~690px): ซ่อนคำอธิบายใต้ตัวอย่างคำสั่ง (ข้อมูลเดียวกันอยู่ในกล่องม่วงแล้ว) */
+@media (max-height: 720px) {
+  .cl-head p { display: none; }
+  .cl-step-text span { font-size: 13px; line-height: 1.45; }
+}
