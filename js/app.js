@@ -1,5 +1,5 @@
 // จุดเริ่มของเว็บ: โหลดข้อมูล สลับหน้าตาม URL แล้ววาดหน้าใหม่ทุกครั้งที่ข้อมูลเปลี่ยน
-// หน้า: #/home  #/library  #/claude  #/trash  #/admin-tags  #/admin-std  #/connect  #/renew
+// หน้า: #/home  #/library  #/claude  #/trash  #/admin-tags  #/admin-std  #/admin-members  #/connect  #/renew
 
 import { h, clear } from "./dom.js";
 import { state, t, load, loadData, subscribe, emit, setUi, parseHash, applyTheme, navigate } from "./store.js";
@@ -12,8 +12,10 @@ import { uploadDialog, openUpload, closeUpload, uploadOpen } from "./components/
 import { homePage } from "./pages/home.js";
 import { libraryPage } from "./pages/library.js";
 import { claudePage, rulesDialog } from "./pages/claude.js";
+import { overviewDialog } from "./components/overview-dialog.js";
 import { trashPage } from "./pages/trash.js";
 import { adminTagsPage } from "./pages/admin-tags.js";
+import { adminMembersPage } from "./pages/admin-members.js";
 import { adminStandardPage } from "./pages/admin-standard.js";
 import { connectPage } from "./pages/connect.js";
 import { renewPage } from "./pages/renew.js";
@@ -32,6 +34,7 @@ const PAGES = {
   trash: { title: "side.trash", render: () => trashPage() },
   "admin-tags": { title: "side.admin", render: () => adminOnly(adminTagsPage) },
   "admin-std": { title: "side.admin", render: () => adminOnly(adminStandardPage) },
+  "admin-members": { title: "side.admin", render: () => adminOnly(adminMembersPage) },
   // หน้าเต็มจอ ไม่มีเมนูซ้ายและแถบบน
   connect: { title: "cn.title", full: true, render: () => connectPage("first") },
   renew: { title: "cn.rTitle", full: true, render: () => renewPage() },
@@ -106,6 +109,7 @@ function render() {
     ),
     uploadDialog(),
     rulesDialog(),
+    overviewDialog(),
     confirmDialog(),
     toastBar(),
   );
@@ -159,6 +163,7 @@ document.addEventListener("keydown", (e) => {
   if (state.ui.confirm) return setUi({ confirm: null });
   if (uploadOpen()) return closeUpload();
   if (state.ui.rules) return setUi({ rules: false });
+  if (state.ui.overview) return setUi({ overview: false });
   if (state.ui.menu) {
     // ปิดเมนูแล้วโฟกัสกลับที่ปุ่มที่ใช้เปิด
     const owner = { account: "account", grade: "grade" }[state.ui.menu] || "f-" + state.ui.menu;

@@ -3,7 +3,7 @@
 // ปุ่มที่มีค่าเป็นสีม่วงอ่อน แสดงค่า และมีปุ่ม × ล้างเฉพาะปุ่มนั้น
 
 import { h, icon } from "../dom.js";
-import { state, t, setUi, setPref, navigate } from "../store.js";
+import { state, t, setUi, setPref, navigate, memberName, uploaders } from "../store.js";
 import { visibleFilters, charNamesFor, activeFilterCount, FILTER_KEYS } from "../query.js";
 
 const COLORS = [["violet", "#753BBD"], ["gold", "#FFB81C"], ["green", "#2E7D5B"], ["blue", "#2F6FDB"], ["red", "#E5484D"], ["mono", "linear-gradient(135deg, #FFFFFF 50%, #1D1D1F 50%)"]];
@@ -104,6 +104,8 @@ export function filterRow() {
       })), { col: "" }),
     filterButton("src", t("f.src"), p.src ? (p.src === "team" ? t("f.srcTeamShort") : t("f.srcClaude")) : "",
       [radio("src", "team", t("f.srcTeam")), radio("src", "claude", t("f.srcClaude"))], { src: "" }),
+    // คนอัป: เลือกสมาชิกแล้วเห็นทุกไฟล์ที่คนนั้นเอาเข้าคลัง (แสดงชื่อเล่นถ้าผู้ดูแลตั้งไว้)
+    filterButton("by", t("f.by"), p.by ? memberName(p.by) : "", uploaders().map(([login, n]) => radio("by", login, memberName(login), n)), { by: "" }),
     vis.oth && filterButton("oth", othN === 2 ? t("f.othN", { n: 2 }) : t("f.oth"), othN === 2 ? "" : othLabel,
       [vis.transp ? checkbox("transp", t("f.transp")) : null, checkbox("source", t("f.source"))], { transp: "", source: "" }),
   ];

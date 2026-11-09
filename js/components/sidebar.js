@@ -15,7 +15,7 @@ export function sidebar({ onAdd, onSync }) {
   const cat = params.cat || "all";
   const kindSel = cat.split("/")[0];
   const pend = newTags().length;
-  const adminView = view === "admin-tags" || view === "admin-std";
+  const adminView = view.startsWith("admin-");
 
   const navItem = ([key, label]) => h("a", {
     class: "side-item nav",

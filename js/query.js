@@ -1,10 +1,10 @@
 // กฎค้นหาและกรองในหน้าคลังสื่อ (ใช้ร่วมกับตัวเลขบนเมนูและปุ่มตัวกรอง)
 
-import { assets, gradeOk } from "./store.js";
+import { assets, gradeOk, memberName } from "./store.js";
 import { catMatches } from "./categories.js";
 
 // ค่าตัวกรองทั้งหมดอยู่ใน URL: #/library?cat=image&char=Lucas&mot=animated
-export const FILTER_KEYS = ["src", "ori", "col", "mot", "fmt", "char", "transp", "source"];
+export const FILTER_KEYS = ["src", "by", "ori", "col", "mot", "fmt", "char", "transp", "source"];
 
 // ตัวกรองไหนใช้กับหมวดไหนได้ (ตัวที่ซ่อนจะไม่ถูกใช้กรอง)
 export function visibleFilters(cat, charNames) {
@@ -16,6 +16,7 @@ export function visibleFilters(cat, charNames) {
     ori: kind !== "audio" && !["characters", "illustrations", "logos", "fonts", "colors"].includes(sub),
     col: kind !== "audio",
     src: true,
+    by: true,
     oth: true,
     transp: kind !== "audio" && kind !== "brand",
   };
@@ -37,7 +38,7 @@ export function matchesQuery(a, raw) {
   if (exact) return prefix === exact[1] && Number(num) === Number(exact[2]);
   const key = q.replace(/[\s\-_]+/g, "");
   if (/^[a-z]+$/.test(key) && prefix === key) return true;
-  const hay = [a.code, a.name, a.file, (a.tags || []).join(" "), a.sub, a.usage, a.role, a.character, a.word]
+  const hay = [a.code, a.name, a.file, (a.tags || []).join(" "), a.sub, a.usage, a.role, a.character, a.word, a.uploadedBy, a.uploadedBy && memberName(a.uploadedBy)]
     .filter(Boolean).join(" ").toLowerCase();
   return q.split(/\s+/).every((w) => hay.includes(w));
 }
@@ -57,6 +58,7 @@ export function baseList(params) {
     gradeOk(a)
     && matchesQuery(a, p.q)
     && (!p.src || (p.src === "claude" ? a.source !== "team-upload" : a.source === "team-upload"))
+    && (!p.by || a.uploadedBy === p.by)
     && (!vis.ori || !p.ori || a.orientation === p.ori)
     && (!vis.col || !p.col || a.color === p.col)
     && (!vis.mot || !p.mot || a.motion === p.mot)

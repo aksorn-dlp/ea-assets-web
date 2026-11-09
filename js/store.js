@@ -216,6 +216,16 @@ darkQuery.addEventListener("change", () => emit());
 // ชื่อช่องของมาตรฐานจาก standard.json (ไม่มีให้ใช้ชื่อในไฟล์ข้อความ)
 export const roleName = (id) => state.standard.slots.find((s) => s.id === id)?.name ?? t("role." + id);
 
+// ชื่อคนอัป: ใช้ชื่อเล่นที่ผู้ดูแลตั้งไว้ใน tags.json → members ถ้าไม่มีใช้ชื่อบัญชี GitHub
+export const memberName = (login) => (login ? state.tags?.members?.[login] || login : "—");
+
+// รายชื่อคนที่เคยอัปโหลด พร้อมจำนวนไฟล์ (นับตามระดับชั้นที่เลือก) เรียงตามชื่อที่แสดง
+export function uploaders() {
+  const n = new Map();
+  for (const a of assets()) if (a.uploadedBy && gradeOk(a)) n.set(a.uploadedBy, (n.get(a.uploadedBy) || 0) + 1);
+  return [...n.entries()].sort((x, y) => memberName(x[0]).localeCompare(memberName(y[0]), "th"));
+}
+
 // ---------- ข้อความ ----------
 export function t(key, vars) {
   let s = state.text[key] ?? key;
@@ -353,6 +363,7 @@ export const isNew = (a) => daysAgo(a.updatedAt) === 0;
 
 export function whenText(iso) {
   const d = daysAgo(iso);
+  if (!Number.isFinite(d)) return ""; // ไม่มีวันที่ หรือวันที่อ่านไม่ออก: ไม่แสดง (กัน "Infinity วันก่อน")
   if (d <= 0) return t("date.today");
   if (d === 1) return t("date.yesterday");
   if (d === 7) return t("date.week");

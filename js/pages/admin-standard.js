@@ -8,9 +8,9 @@ import { slots } from "../admin.js";
 import { setSlotFile, editSlot, deleteSlot, addSlot } from "../actions.js";
 import { thumb } from "../components/thumb.js";
 
-// หัวหน้าจัดการคลัง + แท็บ แท็ก / ของมาตรฐาน (ใช้ร่วมกับ admin-tags.js)
+// หัวหน้าจัดการคลัง + แท็บ แท็ก / ของมาตรฐาน / สมาชิก (ใช้ร่วมกับ admin-tags.js, admin-members.js)
 export function adminHead(view) {
-  const tabs = [["admin-tags", t("ad.tabTags"), newTags().length, ""], ["admin-std", t("ad.tabStd"), 0, String(slots().length)]];
+  const tabs = [["admin-tags", t("ad.tabTags"), newTags().length, ""], ["admin-std", t("ad.tabStd"), 0, String(slots().length)], ["admin-members", t("ad.tabMembers"), 0, ""]];
   return h("div", { class: "admin-head" },
     h("h1", null, t("ad.title"), h("span", { class: "only-admin" }, t("ad.only"))),
     h("div", { class: "seg admin-tabs", role: "tablist", "aria-label": t("ad.tabs") },

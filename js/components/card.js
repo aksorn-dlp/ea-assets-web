@@ -3,7 +3,7 @@
 // - libraryCard: หน้าคลังสื่อ (ภาพ → รหัสตัวหนา + ปุ่ม "คัดลอก" → ชื่อและหมวดย่อย)
 
 import { h, icon, swapLabel } from "../dom.js";
-import { state, t, isNew, sizeText, durationText, copyText, roleName } from "../store.js";
+import { state, t, isNew, sizeText, durationText, copyText, roleName, memberName } from "../store.js";
 import { subInfo } from "../categories.js";
 import { thumb } from "./thumb.js";
 
@@ -61,6 +61,7 @@ export function libraryCard(asset, { selected, onPick, blobUrl } = {}) {
     state.prefs.cap ? h("span", { class: "lib-cap" },
       h("span", { class: "lib-name" }, asset.name),
       h("span", { class: "lib-line" }, [sub?.label, gradeText(asset.grades, state.grades), hasSource ? t("lib.hasSource") : null].filter(Boolean).join(" · ")),
+      asset.uploadedBy ? h("span", { class: "lib-by", title: t("d.byAccount", { login: asset.uploadedBy }) }, icon("user"), t("card.by", { name: memberName(asset.uploadedBy) })) : null,
     ) : null,
   );
 }

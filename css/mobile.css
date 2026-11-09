@@ -30,8 +30,14 @@
   .stat { padding-left: 14px; margin-left: 14px; }
   .stat:first-child { padding-left: 0; margin-left: 0; border-left: 0; }
   .stat b { font-size: 30px; }
-  .type-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cat-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cat-card { gap: 8px; padding: 10px; }
+  .cat-card .type-icon { width: 32px; height: 32px; }
+  .cat-card .type-icon .icon { width: 18px; height: 18px; }
+  .cat-card .type-text b { font-size: 14px; white-space: normal; }
+  .cat-card .type-text span { white-space: normal; font-size: 12.5px; }
   .home-bottom { grid-template-columns: minmax(0, 1fr); }
+  .home-bottom > .panel-box { contain: none; }
   .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
   /* คลังสื่อ */
@@ -54,7 +60,8 @@
 
   /* หน้าต่างลอย: เต็มจอ */
   .overlay { padding: 0; align-items: stretch; }
-  .upload, .rules, .confirm { max-width: none; max-height: none; height: 100%; border-radius: 0; }
+  .upload, .rules, .overview-dlg, .confirm { max-width: none; max-height: none; height: 100%; border-radius: 0; }
+  .ov-grid { grid-template-columns: minmax(0, 1fr); }
   .confirm { height: auto; align-self: center; margin: 12px; border-radius: 18px; }
   .up-head { padding: 12px 16px; }
   .up-body { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
@@ -66,6 +73,8 @@
 
   /* ใช้กับ Claude · ถังขยะ · จัดการคลัง */
   .cl, .simple-page { padding: 14px 12px; }
+  .member-row { flex-wrap: wrap; }
+  .member-input { flex: 1 1 100%; }
   .cl-head { flex-direction: column; align-items: flex-start; }
   .cl-head h1 { font-size: 24px; }
   .cl-cols, .tags-cols, .slot-grid, .slot-new-fields { grid-template-columns: minmax(0, 1fr); }

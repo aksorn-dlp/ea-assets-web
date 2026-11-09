@@ -46,6 +46,16 @@
 .pend-list { display: flex; flex-direction: column; border-radius: 18px; border: 2px solid var(--card-border); border-bottom-width: 4px; overflow: hidden; background: var(--surface); }
 .pend-row { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; }
 .pend-row + .pend-row { border-top: 2px solid var(--line); }
+
+/* จัดการคลัง › สมาชิก: 1 แถว = ชื่อบัญชี (+ จำนวนไฟล์) · ช่องชื่อเล่น · ปุ่มบันทึก */
+.member-list { max-width: 760px; display: flex; flex-direction: column; border-radius: 18px; border: 2px solid var(--card-border); border-bottom-width: 4px; overflow: hidden; background: var(--surface); }
+.member-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+.member-row + .member-row { border-top: 2px solid var(--line); }
+.member-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+.member-who b { font-family: var(--mono); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.member-who .muted { font-size: 12.5px; color: var(--ink-2); }
+.member-input { flex: 0 0 220px; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); }
+.member-input:focus-visible { outline-offset: 0; }
 .pend-top { display: flex; align-items: center; gap: 10px; }
 .pend-top .spacer { flex: 1 1 auto; }
 .pend-top .btn-small, .slot-actions .btn-small { height: 40px; padding: 0 14px; border-radius: 12px; font-size: 14px; }
@@ -68,9 +78,10 @@ button.pill:hover { background: var(--tile); }
 .tag-set { display: flex; flex-direction: column; gap: 6px; }
 .tag-set-name { font-size: 13px; font-weight: 700; color: var(--ink-2); }
 
-.std-lead { display: flex; align-items: flex-end; gap: 16px; }
+/* คำอธิบายกว้างไม่เกิน 900px ให้อ่านง่าย ปุ่ม "+ เพิ่มช่องใหม่" ชิดขวาสุดเสมอ */
+.std-lead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .std-lead .page-lead { flex: 1 1 auto; }
-.std-lead .btn { height: 42px; padding: 0 18px; border-radius: 12px; font-size: 14.5px; }
+.std-lead .btn { flex: 0 0 auto; height: 42px; padding: 0 18px; border-radius: 12px; font-size: 14.5px; }
 .slot-new { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 18px; border: 2px solid var(--accent); border-bottom-width: 4px; background: var(--surface); }
 .slot-new-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; }
 .slot-new .field input { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 14px; }

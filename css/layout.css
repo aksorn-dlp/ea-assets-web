@@ -161,13 +161,15 @@ h1, h2, h3 { text-wrap: balance; }
   flex-direction: column;
   gap: 20px;
 }
+/* กล่อง "ของที่ Claude ขอ" สูงเท่าส่วน "เพิ่งเข้าคลัง" เสมอ (ยืดตามคอลัมน์ที่สูงกว่า) */
 .home-bottom {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
   gap: 22px;
 }
-.type-tiles {
+/* ภาพรวมคลัง: ของมาตรฐาน · ภาพ · เสียง · วิดีโอ · แบรนด์และ CI */
+.cat-overview {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;

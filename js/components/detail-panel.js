@@ -3,7 +3,7 @@
 // → ไฟล์แก้ไข → ไฟล์อื่นของตัวละคร → ดาวน์โหลด / เปิดใน GitHub / คัดลอกที่อยู่ → ข้อมูลไฟล์ → ลบ
 
 import { h, icon, swapLabel } from "../dom.js";
-import { state, t, emit, assets, copyText, setUi, navigate, sizeText, durationText, whenText, roleName, saving } from "../store.js";
+import { state, t, emit, assets, copyText, setUi, navigate, sizeText, durationText, whenText, roleName, saving, memberName } from "../store.js";
 import { githubUrl } from "../github.js";
 import { saveDescription } from "../actions.js";
 import { toggleAudio, audioPlaying, videoEl, downloadFile, stopAudio } from "./media.js";
@@ -70,9 +70,11 @@ export function detailPanel(a, { blobUrl } = {}) {
     ? (a.frames ? t("d.sprite", { n: a.frames.n, fps: a.frames.fps, w: a.frames.w, h: a.frames.h }) : t("d.gif"))
     : t("d.static");
 
+  // ใครเอาไฟล์นี้เข้าคลัง: แสดงใต้ชื่อไฟล์ให้เห็นทันที (ชื่อเล่นจาก tags.json → members ถ้าตั้งไว้)
+  const byName = memberName(a.uploadedBy);
   const from = a.source === "team-upload" || !a.source
-    ? t("d.fromTeam", { by: a.uploadedBy || "—" })
-    : t("d.fromClaude", { clip: a.createdForClip ? " “" + a.createdForClip + "”" : "" }) + (a.source === "magnific" ? " สร้างด้วย Magnific" : "");
+    ? t("d.fromTeam", { by: byName })
+    : t("d.fromClaude", { clip: a.createdForClip ? " “" + a.createdForClip + "”" : "" }) + (a.source === "magnific" ? " สร้างด้วย Magnific" : "") + (a.uploadedBy ? t("d.sentBy", { by: byName }) : "");
   const dimText = [a.dimensions ? a.dimensions.replace("x", " × ") + " px" : "", a.transparent ? t("d.transparent") : ""].filter(Boolean).join(", ");
   const rows = [
     a.role ? [t("d.rowStd"), t("d.rowStdVal", { role: roleName(a.role) })] : null,
@@ -80,7 +82,6 @@ export function detailPanel(a, { blobUrl } = {}) {
     [t("d.rowSize"), sizeText(a.bytes) || "—"],
     dimText ? [t("d.rowDim"), dimText] : null,
     a.duration ? [t("d.rowDur"), durationText(a.duration)] : null,
-    [t("d.rowFrom"), from],
     [t("d.rowUpdated"), whenText(a.updatedAt)],
   ].filter(Boolean);
   const summary = [fmt, sizeText(a.bytes), a.duration ? durationText(a.duration) : "", whenText(a.updatedAt)].filter(Boolean).join(" · ");
@@ -106,7 +107,9 @@ export function detailPanel(a, { blobUrl } = {}) {
         onClick: () => copyText("cur-code", a.code, "d-code"),
       }, icon(copiedCode ? "check" : "copy"), swapLabel([t("d.copyCode"), t("copy.done")], copiedCode ? 1 : 0)),
     ),
-    h("div", { class: "d-title" }, h("h2", null, a.name), pathEl),
+    h("div", { class: "d-title" }, h("h2", null, a.name), pathEl,
+      h("span", { class: "d-by", title: a.uploadedBy ? t("d.byAccount", { login: a.uploadedBy }) : null }, icon("user"), from),
+    ),
     h("div", { class: "d-say" },
       h("span", { class: "d-say-head" }, t("d.sayHead")),
       h("span", { class: "d-say-text", dataset: { select: "d-say" } }, sayText),

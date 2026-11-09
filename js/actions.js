@@ -149,6 +149,23 @@ export async function dropTag(tag) {
   local.dropTag(tag);
 }
 
+// ---------- จัดการคลัง › สมาชิก: ชื่อเล่นที่แสดงแทนชื่อบัญชี GitHub (เก็บใน tags.json → members) ----------
+// name ว่าง = ลบชื่อเล่น กลับไปแสดงชื่อบัญชี
+export async function saveMemberName(login, name) {
+  const clean = (name || "").trim().slice(0, 40);
+  const apply = (tags) => {
+    const members = { ...(tags.members || {}) };
+    if (clean) members[login] = clean; else delete members[login];
+    return { ...tags, members };
+  };
+  if (!USE_SAMPLE) {
+    const tags = apply(await readJson("tags.json"));
+    await commit((clean ? "ตั้งชื่อเล่น " + login + " เป็น " + clean : "ลบชื่อเล่น " + login), [{ path: "tags.json", text: json(tags) }]);
+  }
+  state.tags = apply(state.tags);
+  emit();
+}
+
 // ---------- จัดการคลัง › ของมาตรฐาน: แก้ standard.json และย้ายค่า role ใน meta ใน commit เดียว ----------
 async function saveStandard(message, mutate, roleMoves = []) {
   if (USE_SAMPLE) return;

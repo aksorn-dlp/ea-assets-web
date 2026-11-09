@@ -15,31 +15,112 @@
 .hero p { margin-top: 2px; font-size: 15.5px; color: var(--ink-2); }
 .hero-actions { display: flex; gap: 12px; margin-top: 10px; }
 .stats { flex: 0 0 auto; display: flex; }
+/* ตัวเลข 3 ช่อง: ตัวเลขอยู่กลางข้อความของตัวเอง แต่ละช่องมีระยะซ้ายขวาเท่ากัน คั่นด้วยเส้นตั้ง */
 .stat {
   display: flex;
   flex-direction: column;
-  padding-left: 28px;
-  margin-left: 28px;
+  align-items: center;
+  text-align: center;
+  padding: 0 26px;
   border-left: 2px solid var(--card-border);
 }
-.stat b { font-size: 40px; font-weight: 700; line-height: 1.1; color: var(--accent-text); }
+.stat:last-child { padding-right: 0; }
+.stat b { font-size: 40px; font-weight: 700; line-height: 1.1; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .stat:first-child b { color: var(--ink); }
 .stat span { font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+/* ตัวเลขที่มีคำอธิบาย: ชี้เมาส์แล้วขึ้นป้ายใต้ตัวเลข (แบบเดียวกับป้ายบนแท่งสัดส่วนหมวด) */
+.stat.has-tip { position: relative; cursor: help; }
+.stat.has-tip::after {
+  content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 8px); transform: translateY(-4px);
+  padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--page); font-size: 13px; font-weight: 600; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.12s ease, transform 0.12s ease; z-index: 5;
+}
+.stat.has-tip:hover::after { opacity: 1; transform: none; }
 
-.type-tile {
+/* หมวดในคลัง: หัวข้อ + การ์ด 5 ใบ (ทั้งใบเป็นลิงก์เข้าคลังสื่อพร้อมกรอง) */
+.cat-section { display: flex; flex-direction: column; gap: 10px; }
+.cat-card {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 0;
   padding: 14px 16px;
-  border: 0;
   border-radius: var(--r-card);
   background: var(--tile);
   color: var(--ink);
-  text-align: left;
   transition: background 0.15s ease;
 }
-.type-tile:hover { background: var(--card-border); }
+.cat-card:hover { background: var(--card-border); }
+.cat-card:hover .type-text b { color: var(--accent-text); }
+
+/* แท่งสัดส่วนหมวด (แท่งแบ่งส่วนหนา พิมพ์ชื่อหมวด จำนวน % บนช่อง)
+   สีจากชุด CI เท่านั้น ตรวจด้วยสกิล dataviz แล้ว: โหมดสว่างผ่านครบ คนตาบอดสีแยกช่องติดกันได้ (ΔE ≥ 27)
+   ภาพ = ม่วง · เสียง = ทองเข้ม · วิดีโอ = ม่วงอ่อน · แบรนด์ = ทองน้ำตาล (สลับม่วง/ทอง ช่องติดกันจึงต่างกันชัด) */
+.cat-section { --seg-image: #753BBD; --seg-audio: #C68800; --seg-video: #A47CE8; --seg-brand: #8A5F00; }
+.cat-bar { display: flex; gap: 2px; height: 34px; }
+.cat-bar.empty { border-radius: 10px; background: var(--tile); }
+.cat-seg { position: relative; min-width: 8px; display: flex; align-items: center; padding: 0 12px; border-radius: 4px; transition: opacity 0.15s ease; }
+.cat-seg:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+.cat-seg:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+/* ตัวหนังสือบนช่อง: ขาวบนสีเข้ม (ม่วง ทองน้ำตาล) · ดำบนสีอ่อน (ทอง ม่วงอ่อน) ให้อ่านชัดทุกช่อง */
+.cat-seg-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cat-seg-label b { font-weight: 700; }
+.cat-seg.image .cat-seg-label, .cat-seg.brand .cat-seg-label { color: #FFFFFF; }
+.cat-seg.audio .cat-seg-label, .cat-seg.video .cat-seg-label { color: #1D1D1F; }
+.cat-seg.image, .cat-dot.image { background: var(--seg-image); }
+.cat-seg.audio, .cat-dot.audio { background: var(--seg-audio); }
+.cat-seg.video, .cat-dot.video { background: var(--seg-video); }
+.cat-seg.brand, .cat-dot.brand { background: var(--seg-brand); }
+.cat-bar:hover .cat-seg:not(:hover) { opacity: 0.45; }
+/* ป้ายลอยตอนชี้เมาส์: ชื่อหมวด จำนวน และ % */
+.cat-seg::after {
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px);
+  padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--page); font-size: 13px; font-weight: 600; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.12s ease, transform 0.12s ease; z-index: 5;
+}
+.cat-seg:hover::after { opacity: 1; transform: translate(-50%, 0); }
+/* จุดสีบนการ์ด = คำอธิบายสีของแท่ง */
+.cat-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; vertical-align: 1px; }
+
+/* แถวหมวดย่อย (ใช้ในหน้าต่าง "ภาพรวมคลังทุกหมวด") */
+.cat-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.cat-sub-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-sub-n { flex: 0 0 auto; font-family: var(--mono); font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* หมวดที่ยังไม่มีไฟล์: จางลง ให้เห็นว่ายังขาดอะไร */
+.cat-sub.zero { color: var(--ink-2); }
+.cat-sub.zero .cat-sub-n { font-weight: 500; }
+
+/* หน้าต่างลอย "ภาพรวมคลังทุกหมวด" (หัวใช้แบบเดียวกับหน้าต่างกฎตั้งชื่อไฟล์ .rules-head) */
+.overview-dlg {
+  width: 100%; max-width: 1040px; max-height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: 16px; padding: 22px 24px 24px;
+  border-radius: 22px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); box-shadow: 0 30px 80px rgba(16, 24, 32, 0.28);
+}
+.overlay.anim-in > .overview-dlg { animation: pop-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ov-grid { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.ov-col { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: var(--r-card); background: var(--tile); }
+.ov-kind { display: flex; align-items: center; gap: 12px; padding: 2px 4px 10px; border-bottom: 2px solid var(--card-border); color: var(--ink); }
+.ov-kind:hover .type-text b { color: var(--accent-text); }
+.ov-subs { display: flex; flex-direction: column; gap: 2px; }
+.ov-subs .cat-sub:hover { background: var(--card-border); }
+
+/* จอกว้างไม่ถึง 1400 (เช่น 1366): การ์ดแคบ ย่อไอคอนกับระยะ ให้ชื่อหมวดไม่ถูกตัด */
+@media (max-width: 1400px) {
+  .cat-card { gap: 10px; padding: 14px 12px; }
+  .cat-card .type-icon { width: 36px; height: 36px; }
+  .cat-card .type-icon .icon { width: 20px; height: 20px; }
+}
+
+/* ไอคอนประเภทในกล่องสี่เหลี่ยมมุมมน (การ์ดหมวดและหน้าต่างภาพรวม) */
 .type-icon {
   flex: 0 0 auto;
   width: 40px;
@@ -70,6 +151,12 @@
 }
 .panel-box h2, .section-head h2 { font-size: 19px; font-weight: 700; }
 .panel-box h2 .count { color: var(--ink-2); font-weight: 500; }
+/* กล่อง "ของที่ Claude ขอ" สูงตาม "เพิ่งเข้าคลัง" เท่านั้น คำขอเยอะไม่ดันหน้าให้ยาวเกินจอ (เลื่อนดูในกล่องแทน)
+   (มือถือเรียงเป็นคอลัมน์เดียว ปิดค่านี้ใน mobile.css) */
+.home-bottom > .panel-box { contain: size; }
+/* รายการคำขอ: กินพื้นที่ที่เหลือในกล่อง คำขอเยอะเลื่อนดูในกล่อง · กล่อง "หรือสั่ง Claude Code" ชิดล่างกล่อง */
+.req-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; }
+.home-cmd { margin-top: auto; }
 .req-row { display: flex; align-items: center; gap: 12px; }
 .req-num {
   flex: 0 0 auto;
@@ -84,7 +171,7 @@
   font-weight: 700;
 }
 .req-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
-.req-text b { font-size: 14.5px; font-weight: 600; }
+.req-text b { font-size: 14.5px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
 .req-text span { font-size: 12.5px; color: var(--ink-2); }
 .home-cmd {
   display: flex;
@@ -115,7 +202,6 @@
   .home { padding: 16px 28px; gap: 14px; }
   .hero { padding: 18px 36px; }
   .hero h1 { font-size: 28px; }
-  .home-cmd { display: none; }
 }
 
 /* จอเตี้ยมาก (~690px เช่น Windows ขยาย 125%) */
@@ -126,7 +212,15 @@
   .hero p { font-size: 14px; }
   .hero-actions { margin-top: 6px; }
   .stat b { font-size: 32px; }
-  .type-tile { padding: 10px 14px; }
+  .cat-section { gap: 6px; }
+  .cat-bar { height: 24px; }
+  .cat-seg-label { font-size: 12.5px; }
+  .cat-card { padding: 10px 12px; }
   .panel-box { gap: 10px; padding: 14px 18px 16px; }
   .recent-grid .thumb { aspect-ratio: 16 / 10; }
+}
+
+/* จอไม่สูง + พับเมนูซ้าย: การ์ดกว้างขึ้นทำให้รูปสูงขึ้นจนหน้าเกินจอ จำกัดความสูงรูปไว้ (รูปยังอยู่กลางกรอบครบ ไม่ถูกตัด) */
+@media (max-height: 800px) {
+  .recent-grid .thumb { max-height: 100px; }
 }

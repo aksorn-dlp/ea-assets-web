@@ -47,6 +47,7 @@ export const ICONS = {
 
   // อื่น ๆ
   bookmark: { d: "M7 4h10v16l-5-3.5L7 20z" },
+  user: { d: "M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM3.5 21a8.5 8.5 0 0 1 17 0z" },
   play: { d: "M8 5l11 7-11 7z" },
   pause: { d: "M7 5h4v14H7zM13 5h4v14h-4z" },
   close: { stroke: 2.6, d: "M6 6l12 12M18 6L6 18" },
