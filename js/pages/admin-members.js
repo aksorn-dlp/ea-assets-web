@@ -39,7 +39,7 @@ export function adminMembersPage() {
         onInput: (e) => setUi({ memberDraft: { ...drafts, [login]: e.target.value } }),
         onKeydown: (e) => { if (e.key === "Enter" && changed) save(); },
       }),
-      h("button", { class: "btn-small accent", type: "button", disabled: !changed, dataset: { key: "mb-save-" + login }, onClick: save }, t("mb.save")),
+      h("button", { class: "btn-small accent", type: "button", disabled: !changed, "aria-label": t("mb.save") + " " + login, dataset: { key: "mb-save-" + login }, onClick: save }, t("mb.save")),
     );
   });
 

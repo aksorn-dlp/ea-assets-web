@@ -77,7 +77,7 @@ export function homePage({ onAdd }) {
               h("b", null, r.what),
               h("span", null, [t("home.reqFrom") + (r.clip ? " “" + r.clip + "”" : ""), at ? whenText(at) : ""].filter(Boolean).join(" · ")),
             ),
-            h("button", { class: "btn-link", type: "button", dataset: { key: "req-" + r.id }, onClick: () => onAdd?.(r) }, t("home.upload")),
+            h("button", { class: "btn-link", type: "button", dataset: { key: "req-" + r.id }, "aria-label": t("home.upload") + " " + r.what, onClick: () => onAdd?.(r) }, t("home.upload")),
           );
         }))
       : h("p", { class: "empty-note" }, t("home.todoEmpty")),

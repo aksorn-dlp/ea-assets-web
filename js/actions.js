@@ -55,9 +55,9 @@ export async function uploadAsset({ asset, files, meta, request }) {
   waitForCatalog();
 }
 
-// ---------- แก้คำอธิบาย (แก้ได้เฉพาะ name, usage, tags, character, mood ห้ามแก้ code และ role) ----------
+// ---------- แก้คำอธิบาย (แก้ได้เฉพาะ name, usage, tags, characters, character, mood ห้ามแก้ code และ role) ----------
 export async function saveDescription(a, patch) {
-  const allowed = ["name", "usage", "tags", "character", "mood"];
+  const allowed = ["name", "usage", "tags", "characters", "character", "mood"];
   const clean = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
   if (USE_SAMPLE) { Object.assign(a, clean); emit(); return; }
   const meta = await readMeta(a);
@@ -147,6 +147,18 @@ export async function dropTag(tag) {
     waitForCatalog();
   }
   local.dropTag(tag);
+}
+
+// ---------- จัดการคลัง › ตัวละคร: รายชื่อกลางใน tags.json → characters ----------
+// list = รายชื่อใหม่ทั้งชุด · message = ข้อความ commit
+export async function saveCharacters(list, message) {
+  const clean = [...new Set(list.map((n) => (n || "").trim()).filter(Boolean))];
+  if (!USE_SAMPLE) {
+    const tags = await readJson("tags.json");
+    await commit(message, [{ path: "tags.json", text: json({ ...tags, characters: clean }) }]);
+  }
+  state.tags = { ...state.tags, characters: clean };
+  emit();
 }
 
 // ---------- จัดการคลัง › สมาชิก: ชื่อเล่นที่แสดงแทนชื่อบัญชี GitHub (เก็บใน tags.json → members) ----------

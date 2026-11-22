@@ -13,7 +13,7 @@
   .topbar { flex: 0 0 60px; gap: 8px; padding: 0 12px; }
   .search { padding: 0 14px; height: 44px; min-width: 0; }
   .search .icon { display: none; }
-  .search input { font-size: 15px; }
+  .search input { font-size: var(--fs-ui); }
   .grade-btn { padding: 0 10px; }
   .grade-btn .grade-text, .grade-btn .chev { display: none; }
   .grade-menu { width: min(330px, calc(100vw - 80px)); }
@@ -34,8 +34,8 @@
   .cat-card { gap: 8px; padding: 10px; }
   .cat-card .type-icon { width: 32px; height: 32px; }
   .cat-card .type-icon .icon { width: 18px; height: 18px; }
-  .cat-card .type-text b { font-size: 14px; white-space: normal; }
-  .cat-card .type-text span { white-space: normal; font-size: 12.5px; }
+  .cat-card .type-text b { font-size: var(--fs-body); white-space: normal; }
+  .cat-card .type-text span { white-space: normal; font-size: var(--fs-meta); }
   .home-bottom { grid-template-columns: minmax(0, 1fr); }
   .home-bottom > .panel-box { contain: none; }
   .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -62,7 +62,7 @@
   .overlay { padding: 0; align-items: stretch; }
   .upload, .rules, .overview-dlg, .confirm { max-width: none; max-height: none; height: 100%; border-radius: 0; }
   .ov-grid { grid-template-columns: minmax(0, 1fr); }
-  .confirm { height: auto; align-self: center; margin: 12px; border-radius: 18px; }
+  .confirm { height: auto; align-self: center; margin: 12px; border-radius: var(--r-card); }
   .up-head { padding: 12px 16px; }
   .up-body { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
   .up-two { grid-template-columns: minmax(0, 1fr); }

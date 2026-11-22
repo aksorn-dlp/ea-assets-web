@@ -10,12 +10,13 @@ import { thumb } from "../components/thumb.js";
 
 // หัวหน้าจัดการคลัง + แท็บ แท็ก / ของมาตรฐาน / สมาชิก (ใช้ร่วมกับ admin-tags.js, admin-members.js)
 export function adminHead(view) {
-  const tabs = [["admin-tags", t("ad.tabTags"), newTags().length, ""], ["admin-std", t("ad.tabStd"), 0, String(slots().length)], ["admin-members", t("ad.tabMembers"), 0, ""]];
+  const tabs = [["admin-tags", t("ad.tabTags"), newTags().length, ""], ["admin-std", t("ad.tabStd"), 0, String(slots().length)], ["admin-chars", t("ad.tabChars"), 0, String((state.tags.characters || []).length)], ["admin-members", t("ad.tabMembers"), 0, ""]];
   return h("div", { class: "admin-head" },
     h("h1", null, t("ad.title"), h("span", { class: "only-admin" }, t("ad.only"))),
-    h("div", { class: "seg admin-tabs", role: "tablist", "aria-label": t("ad.tabs") },
+    // ลิงก์ไปหน้าย่อย (ไม่ใช่แท็บจริง) จึงใช้ nav + aria-current ให้โปรแกรมอ่านหน้าจอบอกถูก
+    h("nav", { class: "seg admin-tabs", "aria-label": t("ad.tabs") },
       tabs.map(([key, label, badge, count]) => h("a", {
-        role: "tab", href: "#/" + key, "aria-selected": view === key ? "true" : "false", dataset: { key: "tab-" + key },
+        href: "#/" + key, "aria-current": view === key ? "page" : null, dataset: { key: "tab-" + key },
       }, label, badge ? h("span", { class: "side-badge" }, String(badge)) : null, count ? h("span", { class: "tab-count" }, count) : null)),
     ),
   );

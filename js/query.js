@@ -1,20 +1,20 @@
 // กฎค้นหาและกรองในหน้าคลังสื่อ (ใช้ร่วมกับตัวเลขบนเมนูและปุ่มตัวกรอง)
 
-import { assets, gradeOk, memberName } from "./store.js";
+import { assets, gradeOk, memberName, characterList, charsOf } from "./store.js";
 import { catMatches } from "./categories.js";
 
 // ค่าตัวกรองทั้งหมดอยู่ใน URL: #/library?cat=image&char=Lucas&mot=animated
-export const FILTER_KEYS = ["src", "by", "ori", "col", "mot", "fmt", "char", "transp", "source"];
+export const FILTER_KEYS = ["src", "by", "ori", "mot", "fmt", "char", "transp", "source"];
 
 // ตัวกรองไหนใช้กับหมวดไหนได้ (ตัวที่ซ่อนจะไม่ถูกใช้กรอง)
 export function visibleFilters(cat, charNames) {
   const [kind, sub] = (cat || "all").split("/");
   return {
-    char: (kind === "all" || kind === "image") && sub !== "scenes" && sub !== "illustrations" && charNames.length > 0,
+    // ตัวละครกรองได้ทุกหมวด (ภาพ เสียงพากย์ วิดีโอ …) เลือกตัวละครแล้วเห็นของทุกชิ้นที่ผูกกับตัวละครนั้น
+    char: charNames.length > 0,
     mot: kind === "image",
     fmt: kind === "image",
     ori: kind !== "audio" && !["characters", "illustrations", "logos", "fonts", "colors"].includes(sub),
-    col: kind !== "audio",
     src: true,
     by: true,
     oth: true,
@@ -38,20 +38,22 @@ export function matchesQuery(a, raw) {
   if (exact) return prefix === exact[1] && Number(num) === Number(exact[2]);
   const key = q.replace(/[\s\-_]+/g, "");
   if (/^[a-z]+$/.test(key) && prefix === key) return true;
-  const hay = [a.code, a.name, a.file, (a.tags || []).join(" "), a.sub, a.usage, a.role, a.character, a.word, a.uploadedBy, a.uploadedBy && memberName(a.uploadedBy)]
+  const hay = [a.code, a.name, a.file, (a.tags || []).join(" "), a.sub, a.usage, a.role, charsOf(a).join(" "), a.word, a.uploadedBy, a.uploadedBy && memberName(a.uploadedBy)]
     .filter(Boolean).join(" ").toLowerCase();
   return q.split(/\s+/).every((w) => hay.includes(w));
 }
 
-export function charNamesFor() {
-  const names = new Map();
-  for (const a of assets()) if (a.character && gradeOk(a)) names.set(a.character, (names.get(a.character) || 0) + 1);
-  return [...names.entries()].sort((x, y) => x[0].localeCompare(y[0], "en"));
+// รายชื่อตัวละครในตัวกรอง: เรียงตามรายชื่อกลาง ตามด้วยชื่อที่ใช้ในไฟล์แต่ยังไม่อยู่ในรายชื่อกลาง
+// แสดงเฉพาะตัวละครที่มีไฟล์ในหมวดที่ดูอยู่ (และระดับชั้นที่เลือก) กดแล้วจะได้ไม่เจอหน้าว่าง
+export function charNamesFor(cat = "all") {
+  const names = new Map(characterList().map((n) => [n, 0]));
+  for (const a of assets()) if (gradeOk(a) && catMatches(a, cat || "all")) for (const c of charsOf(a)) names.set(c, (names.get(c) || 0) + 1);
+  return [...names.entries()].filter(([, n]) => n > 0);
 }
 
 // ใช้ตัวกรองทั้งหมดยกเว้นหมวด (ตัวเลขบนหมวดจะได้นับตามตัวกรองที่ใช้อยู่)
 export function baseList(params) {
-  const charNames = charNamesFor().map(([n]) => n);
+  const charNames = charNamesFor(params.cat).map(([n]) => n);
   const vis = visibleFilters(params.cat, charNames);
   const p = params;
   return assets().filter((a) =>
@@ -60,10 +62,9 @@ export function baseList(params) {
     && (!p.src || (p.src === "claude" ? a.source !== "team-upload" : a.source === "team-upload"))
     && (!p.by || a.uploadedBy === p.by)
     && (!vis.ori || !p.ori || a.orientation === p.ori)
-    && (!vis.col || !p.col || a.color === p.col)
     && (!vis.mot || !p.mot || a.motion === p.mot)
     && (!vis.fmt || !p.fmt || formatKey(a) === p.fmt)
-    && (!vis.char || !p.char || a.character === p.char)
+    && (!vis.char || !p.char || charsOf(a).includes(p.char))
     && (!vis.transp || !p.transp || a.transparent)
     && (!p.source || !!(a.sourceFile || a.sourceLink)),
   );
@@ -79,6 +80,6 @@ export function libraryList(params) {
 }
 
 export function activeFilterCount(params) {
-  const vis = visibleFilters(params.cat, charNamesFor().map(([n]) => n));
+  const vis = visibleFilters(params.cat, charNamesFor(params.cat).map(([n]) => n));
   return FILTER_KEYS.filter((k) => params[k] && (vis[k] ?? true)).length;
 }

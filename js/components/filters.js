@@ -6,8 +6,6 @@ import { h, icon } from "../dom.js";
 import { state, t, setUi, setPref, navigate, memberName, uploaders } from "../store.js";
 import { visibleFilters, charNamesFor, activeFilterCount, FILTER_KEYS } from "../query.js";
 
-const COLORS = [["violet", "#753BBD"], ["gold", "#FFB81C"], ["green", "#2E7D5B"], ["blue", "#2F6FDB"], ["red", "#E5484D"], ["mono", "linear-gradient(135deg, #FFFFFF 50%, #1D1D1F 50%)"]];
-
 // ตัวกรองไหนเป็นของปุ่มไหน (เลือกแล้วโฟกัสกลับที่ปุ่มนั้น คนใช้คีย์บอร์ดจะไม่หลงตำแหน่ง)
 const OWNER_OF = { transp: "oth", source: "oth" };
 
@@ -45,7 +43,7 @@ function filterButton(id, name, valueLabel, options, clearPatch) {
         onClick: () => setParam(clearPatch),
       }, icon("close")) : null,
     ),
-    open ? h("div", { class: "menu filter-menu" + (id === "col" ? " colors" : ""), role: "group", "aria-label": name }, options) : null,
+    open ? h("div", { class: "menu filter-menu", role: "group", "aria-label": name }, options) : null,
   );
 }
 
@@ -78,7 +76,7 @@ function checkbox(key, label) {
 
 export function filterRow() {
   const p = state.route.params;
-  const chars = charNamesFor();
+  const chars = charNamesFor(p.cat);
   const vis = visibleFilters(p.cat, chars.map(([n]) => n));
   const motFmts = p.mot === "static" ? ["png", "jpg", "svg"] : p.mot === "animated" ? ["gif", "sprite"] : ["png", "jpg", "svg", "gif", "sprite"];
   const FMT = { png: "PNG", jpg: "JPG", svg: "SVG", gif: "GIF", sprite: "Sprite sheet" };
@@ -91,17 +89,6 @@ export function filterRow() {
     vis.mot && filterButton("mot", t("f.mot"), p.mot ? t("f." + p.mot) : "", ["static", "animated"].map((v) => radio("mot", v, t("f." + v))), { mot: "" }),
     vis.fmt && filterButton("fmt", t("f.fmt"), p.fmt ? FMT[p.fmt] : "", motFmts.map((v) => radio("fmt", v, FMT[v])), { fmt: "" }),
     vis.ori && filterButton("ori", t("f.ori"), p.ori ? t("f.oriShort." + p.ori) : "", ["landscape", "portrait"].map((v) => radio("ori", v, t("f." + v))), { ori: "" }),
-    vis.col && filterButton("col", t("f.col"), p.col ? t("color." + p.col) : "",
-      h("div", { class: "swatches" }, COLORS.map(([v, sw]) => {
-        const on = p.col === v;
-        return h("button", {
-          class: "swatch-opt",
-          type: "button",
-          "aria-pressed": on ? "true" : "false",
-          dataset: { key: "o-col-" + v },
-          onClick: () => setParam({ col: on ? "" : v }),
-        }, h("span", { class: "swatch", style: { background: sw } }), t("color." + v));
-      })), { col: "" }),
     filterButton("src", t("f.src"), p.src ? (p.src === "team" ? t("f.srcTeamShort") : t("f.srcClaude")) : "",
       [radio("src", "team", t("f.srcTeam")), radio("src", "claude", t("f.srcClaude"))], { src: "" }),
     // คนอัป: เลือกสมาชิกแล้วเห็นทุกไฟล์ที่คนนั้นเอาเข้าคลัง (แสดงชื่อเล่นถ้าผู้ดูแลตั้งไว้)

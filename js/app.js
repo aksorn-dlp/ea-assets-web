@@ -1,5 +1,5 @@
 // จุดเริ่มของเว็บ: โหลดข้อมูล สลับหน้าตาม URL แล้ววาดหน้าใหม่ทุกครั้งที่ข้อมูลเปลี่ยน
-// หน้า: #/home  #/library  #/claude  #/trash  #/admin-tags  #/admin-std  #/admin-members  #/connect  #/renew
+// หน้า: #/home  #/library  #/claude  #/trash  #/admin-tags  #/admin-std  #/admin-chars  #/admin-members  #/connect  #/renew
 
 import { h, clear } from "./dom.js";
 import { state, t, load, loadData, subscribe, emit, setUi, parseHash, applyTheme, navigate } from "./store.js";
@@ -8,7 +8,8 @@ import { sidebar } from "./components/sidebar.js";
 import { topbar } from "./components/topbar.js";
 import { toastBar } from "./components/toast.js";
 import { confirmDialog } from "./components/confirm.js";
-import { uploadDialog, openUpload, closeUpload, uploadOpen } from "./components/upload.js";
+import { uploadDialog, openUpload, closeUpload, uploadOpen, closeUploadMenu } from "./components/upload.js";
+import { cancelEdit } from "./components/detail-panel.js";
 import { homePage } from "./pages/home.js";
 import { libraryPage } from "./pages/library.js";
 import { claudePage, rulesDialog } from "./pages/claude.js";
@@ -16,6 +17,7 @@ import { overviewDialog } from "./components/overview-dialog.js";
 import { trashPage } from "./pages/trash.js";
 import { adminTagsPage } from "./pages/admin-tags.js";
 import { adminMembersPage } from "./pages/admin-members.js";
+import { adminCharactersPage } from "./pages/admin-characters.js";
 import { adminStandardPage } from "./pages/admin-standard.js";
 import { connectPage } from "./pages/connect.js";
 import { renewPage } from "./pages/renew.js";
@@ -34,6 +36,7 @@ const PAGES = {
   trash: { title: "side.trash", render: () => trashPage() },
   "admin-tags": { title: "side.admin", render: () => adminOnly(adminTagsPage) },
   "admin-std": { title: "side.admin", render: () => adminOnly(adminStandardPage) },
+  "admin-chars": { title: "side.admin", render: () => adminOnly(adminCharactersPage) },
   "admin-members": { title: "side.admin", render: () => adminOnly(adminMembersPage) },
   // หน้าเต็มจอ ไม่มีเมนูซ้ายและแถบบน
   connect: { title: "cn.title", full: true, render: () => connectPage("first") },
@@ -76,17 +79,36 @@ function playEntrances() {
   }
 } // ปุ่มที่ใช้เปิดหน้าต่างลอย (ปิดแล้วโฟกัสกลับที่ปุ่มนี้)
 
-function render() {
+// หน้ารอโหลด / โหลดไม่สำเร็จ (ก่อนมีรายการไฟล์) · โหลดไม่สำเร็จมีปุ่ม "ลองใหม่"
+function bootScreen() {
   if (state.error) {
-    clear(root).append(h("p", { style: { padding: "28px" } }, t("load.error") + ": " + state.error));
+    return h("main", { class: "boot", id: "content", tabindex: "-1" },
+      h("section", { class: "boot-card", role: "alert" },
+        h("b", null, t("load.error")),
+        h("p", null, state.error),
+        h("button", {
+          class: "btn btn-primary", type: "button", dataset: { key: "boot-retry" },
+          onClick: () => { state.error = ""; emit(); load(); },
+        }, t("load.retry")),
+      ));
+  }
+  return h("main", { class: "boot", id: "content", tabindex: "-1" }, h("span", { class: "boot-msg", role: "status" }, t("load.loading")));
+}
+
+function render() {
+  if (state.error || !state.ready) {
+    const key = document.activeElement?.dataset?.key;
+    clear(root).append(bootScreen());
+    if (key) root.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
     return;
   }
-  if (!state.ready) return;
 
   // จำปุ่มที่โฟกัสอยู่และตำแหน่งที่เลื่อนไว้ วาดใหม่แล้วคืนค่าเดิม (ผู้ใช้จะไม่หลงตำแหน่ง)
   const active = document.activeElement;
   const focusKey = active?.dataset?.key;
-  const caret = active?.tagName === "INPUT" && active.type !== "checkbox" ? [active.selectionStart, active.selectionEnd] : null;
+  // ช่องพิมพ์ที่กำลังพิมพ์อยู่ (input และ textarea): จำตำแหน่งเคอร์เซอร์และตำแหน่งเลื่อน
+  const typing = (active?.tagName === "INPUT" && active.type !== "checkbox") || active?.tagName === "TEXTAREA";
+  const caret = typing ? [active.selectionStart, active.selectionEnd, active.scrollTop] : null;
   const hadDialog = !!root.querySelector(".overlay");
   const scrolls = {};
   if (lastView === state.route.view) {
@@ -132,7 +154,7 @@ function render() {
     const again = root.querySelector(`[data-key="${CSS.escape(focusKey)}"]`);
     if (again) {
       again.focus({ preventScroll: true });
-      if (caret && again.setSelectionRange) again.setSelectionRange(caret[0], caret[1]);
+      if (caret && again.setSelectionRange) { again.setSelectionRange(caret[0], caret[1]); again.scrollTop = caret[2]; }
       restored = true;
     }
   }
@@ -161,6 +183,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Tab") return trapFocus(e);
   if (e.key !== "Escape") return;
   if (state.ui.confirm) return setUi({ confirm: null });
+  if (closeUploadMenu()) return;   // เมนูแท็กในหน้าต่างเพิ่มไฟล์เปิดอยู่: ปิดเมนูก่อน ไม่ปิดทั้งหน้าต่าง
   if (uploadOpen()) return closeUpload();
   if (state.ui.rules) return setUi({ rules: false });
   if (state.ui.overview) return setUi({ overview: false });
@@ -171,10 +194,14 @@ document.addEventListener("keydown", (e) => {
     root.querySelector(`[data-key="${CSS.escape(owner)}"]`)?.focus();
     return;
   }
+  if (cancelEdit()) return;         // กำลังแก้คำอธิบาย: Esc ยกเลิกการแก้ก่อน ไม่ปิดทั้งแผง
   if (state.route.view === "library" && state.route.params.sel) {
     const p = { ...state.route.params };
+    const code = p.sel;
     delete p.sel;
     navigate("library", p, { replace: true });
+    // ปิดแผงแล้วโฟกัสกลับที่การ์ดของไฟล์นั้น (คนใช้คีย์บอร์ดจะไม่หลงตำแหน่ง)
+    root.querySelector(`[data-key="${CSS.escape("card-" + code)}"]`)?.focus();
   }
 });
 

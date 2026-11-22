@@ -27,7 +27,8 @@ export function adminTagsPage() {
         h("button", { class: "btn-small" + (mergeOpen ? " on" : ""), type: "button", "aria-expanded": mergeOpen ? "true" : "false", dataset: { key: "tg-merge-" + p.tag }, onClick: () => tog("merge") }, t("tg.merge")),
         h("button", {
           class: "btn-small danger", type: "button", dataset: { key: "tg-drop-" + p.tag },
-          onClick: () => { const n = codes.length; setUi({ tagAct: "" }); saving(() => dropTag(p.tag), t("tg.toastDrop", { t: p.tag, n })); },
+          // เอาแท็กออกจากหลายไฟล์พร้อมกัน ย้อนกลับเองไม่ได้ จึงถามก่อน
+          onClick: () => { const n = codes.length; if (n && !confirm(t("tg.confirmDrop", { t: p.tag, n }))) return; setUi({ tagAct: "" }); saving(() => dropTag(p.tag), t("tg.toastDrop", { t: p.tag, n })); },
         }, t("tg.drop")),
       ),
       h("div", { class: "pend-text" },

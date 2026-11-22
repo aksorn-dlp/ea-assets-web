@@ -6,10 +6,11 @@ import { h, icon } from "../dom.js";
 import { state, t, emit, assets, nextCodeFor, addAssetLocal, navigate, sizeText, loadData, toast } from "../store.js";
 import { uploadAsset } from "../actions.js";
 import { toBase64 } from "../github.js";
-import { KINDS, SUBS, subsOf, subInfo, kindLabel, catKey } from "../categories.js";
+import { KINDS, SUBS, subsOf, subInfo, kindLabel, catKey, charFieldOf } from "../categories.js";
 import { USE_SAMPLE } from "../config.js";
 import { thumb } from "./thumb.js";
 import { tagPicker } from "./tag-picker.js";
+import { charPicker } from "./char-picker.js";
 import { gradeText } from "./card.js";
 
 const MAX = 25 * 1024 * 1024;
@@ -41,7 +42,7 @@ function fresh(request) {
   return {
     file: null, info: null, url: "", checking: false,
     sub: "", name: "", slug: "", editFile: false,
-    tags: [], tagDraft: "", tagMenu: false,
+    tags: [], tagDraft: "", tagMenu: false, chars: [],
     grades: [], sprite: false, frames: 8, fps: 12,
     desc: request ? t("up.reqFor", { what: request.what }) : "",
     request: request || null,
@@ -62,9 +63,24 @@ export function openUpload(request) {
   emit();
 }
 
+// มีข้อมูลที่พิมพ์/เลือกไว้แล้วไหม (ไม่นับคำอธิบายที่เติมให้เองจากคำขอของ Claude)
+function hasInput() {
+  const prefill = U.request ? t("up.reqFor", { what: U.request.what }) : "";
+  return !!(U.file || U.name.trim() || U.tags.length || U.chars.length || U.grades.length || (U.desc.trim() && U.desc !== prefill) || U.srcFile || U.srcLink.trim());
+}
+
+// เมนูแท็กเปิดอยู่: Esc ปิดเมนูก่อน แล้วโฟกัสกลับที่ปุ่ม "+ เลือก" (คืนค่า true = ปิดเมนูแล้ว)
+export function closeUploadMenu() {
+  if (!U?.tagMenu) return false;
+  set({ tagMenu: false });
+  document.querySelector("[data-key='tag-pick']")?.focus();
+  return true;
+}
+
 export function closeUpload({ force = false } = {}) {
   if (!U) return;
-  if (!force && U.file && !U.done && !confirm(t("up.confirmClose"))) return;
+  if (U.sending && !force) return; // กำลังส่งไฟล์: ปิดไม่ได้จนกว่าจะเสร็จ (ไม่อย่างนั้นจะไม่เห็นผลว่าส่งสำเร็จไหม)
+  if (!force && !U.done && hasInput() && !confirm(t("up.confirmClose"))) return;
   if (U.url) URL.revokeObjectURL(U.url);
   U = null;
   emit();
@@ -170,7 +186,7 @@ async function submit() {
 
   // ไฟล์ meta (ข้อมูลประกอบ) ข้างไฟล์จริง
   const meta = {
-    code, name: U.name.trim(), usage: U.desc.trim() || null, tags: U.tags.slice(), character: null, mood: null, word: null,
+    code, name: U.name.trim(), usage: U.desc.trim() || null, tags: U.tags.slice(), characters: charFieldOf(U.sub) ? U.chars.slice() : [], character: (charFieldOf(U.sub) && U.chars[0]) || null, mood: null, word: null,
     orientation: orientation(), loop: false, source: "team-upload", prompt: null, createdForClip: null, uploadedBy: by,
     transparent: U.info?.transparent ?? null, duration: U.info?.duration ?? null,
     dimensions: U.info?.width ? U.info.width + "x" + U.info.height : null, role: null, grades: U.grades.slice(),
@@ -190,10 +206,12 @@ async function submit() {
       await uploadAsset({ asset, files, meta, request: U.request });
     }
     addAssetLocal(asset);
+    if (!U) return; // (กันไว้) หน้าต่างถูกปิดระหว่างส่ง
     set({ sending: false, done: { code, path, sub: U.sub, renumbered } });
   } catch (e) {
-    set({ sending: false });
-    toast(t("save.fail") + " " + (e?.message || e), { ms: 8000 });
+    if (!e?.kind) console.error(e);
+    toast(t("save.fail") + " " + (e?.kind ? e.message : t("save.failOther")), { ms: 12000 });
+    if (U) set({ sending: false });
   }
 }
 
@@ -296,7 +314,7 @@ function sourceBox() {
       srcInput,
     ),
     U.srcMode === "file" && U.srcFile ? h("span", { class: "up-src-file", translate: "no" }, U.srcFile.name + " · " + sizeText(U.srcFile.size),
-      h("button", { type: "button", class: "chip-x", "aria-label": t("up.srcRemove"), onClick: () => set({ srcFile: null, srcMode: "" }) }, icon("close"))) : null,
+      h("button", { type: "button", class: "chip-x", "aria-label": t("up.srcRemove"), dataset: { key: "up-src-x" }, onClick: () => set({ srcFile: null, srcMode: "" }) }, icon("close"))) : null,
     U.srcMode === "link" ? h("input", {
       type: "url", name: "source-link", autocomplete: "off", inputmode: "url", "aria-label": t("up.srcLinkAria"), placeholder: t("up.srcLinkPh"),
       value: U.srcLink, dataset: { key: "up-src-url" }, onInput: (e) => { U.srcLink = e.target.value; },
@@ -331,6 +349,8 @@ function rightColumn() {
           onClick: () => set({ sub: s.sub }),
         }, s.label))) : null,
       ),
+      // ตัวละครในไฟล์นี้: แสดงเฉพาะหมวดที่เกี่ยวกับตัวละคร (ดู CHAR_FIELD ใน categories.js)
+      charFieldOf(U.sub) ? charPicker({ chars: U.chars, onChange: (chars) => set({ chars }), required: charFieldOf(U.sub) === "required", keyPrefix: "up-ch" }) : null,
       h("div", { class: "up-group", role: "group", "aria-label": t("up.grades") },
         h("span", { class: "field-label" }, t("up.grades") + " ", h("span", { class: "muted" }, t("up.gradesNote", { g: gradeText(U.grades, state.grades) }))),
         h("div", { class: "up-grades" }, state.grades.map((g) => {
@@ -346,8 +366,8 @@ function rightColumn() {
           h("input", { type: "checkbox", checked: U.sprite, dataset: { key: "up-sprite" }, onChange: (e) => set({ sprite: e.target.checked }) }),
           t("up.sprite")),
         U.sprite ? [
-          h("label", { class: "num" }, t("up.frames"), h("input", { type: "number", min: 1, inputmode: "numeric", name: "frames", value: U.frames, onInput: (e) => { U.frames = e.target.value; } })),
-          h("label", { class: "num" }, t("up.fps"), h("input", { type: "number", min: 1, inputmode: "numeric", name: "fps", value: U.fps, onInput: (e) => { U.fps = e.target.value; } })),
+          h("label", { class: "num" }, t("up.frames"), h("input", { type: "number", min: 1, inputmode: "numeric", name: "frames", value: U.frames, dataset: { key: "up-frames" }, onInput: (e) => { U.frames = e.target.value; } })),
+          h("label", { class: "num" }, t("up.fps"), h("input", { type: "number", min: 1, inputmode: "numeric", name: "fps", value: U.fps, dataset: { key: "up-fps" }, onInput: (e) => { U.fps = e.target.value; } })),
         ] : null,
       ) : null,
     ),
@@ -385,6 +405,7 @@ export function uploadDialog() {
     !U.file ? t("up.missFile") : null,
     !U.sub ? t("up.missCat") : null,
     !U.name.trim() ? t("up.missName") : null,
+    charFieldOf(U.sub) === "required" && !U.chars.length ? t("up.missChar") : null,
     problem || (U.file && !slugOk()) ? t("up.missFix") : null,
   ].filter(Boolean);
   const ready = !missing.length && !U.checking && !U.sending;
@@ -398,8 +419,8 @@ export function uploadDialog() {
         h("span", { class: "up-accept" }, sub
           ? [h("b", null, t("up.accepts", { kind: kindLabel(sub.kind) })), " " + ACCEPT_TEXT[U.sub] + " · " + t("up.max")]
           : t("up.pickCatFirst") + " · " + t("up.limit")),
-        problem ? h("div", { class: "up-problem", role: "alert" }, problem.text,
-          problem.dup ? h("button", { class: "btn-link", type: "button", onClick: () => { const c = problem.dup.code; closeUpload({ force: true }); navigate("library", { sel: c }); } }, t("up.dupSee")) : null) : null,
+        problem ? h("div", { class: "up-problem", id: "up-problem" }, problem.text,
+          problem.dup ? h("button", { class: "btn-link", type: "button", dataset: { key: "up-dup" }, onClick: () => { const c = problem.dup.code; closeUpload({ force: true }); navigate("library", { sel: c }); } }, t("up.dupSee")) : null) : null,
         needOri ? h("div", { class: "up-note", role: "note" }, t("up.oriNote", { dim: U.info.width + " × " + U.info.height })) : null,
         codeBox(),
         sourceBox(),
@@ -407,11 +428,11 @@ export function uploadDialog() {
       rightColumn(),
     ),
     h("div", { class: "up-foot" },
-      h("span", { class: missing.length && U.file ? "up-missing" : "" }, missing.length && U.file ? t("up.missing", { list: missing.join(", ") }) : t("up.footer")),
+      h("span", { id: "up-foot-msg", class: missing.length && U.file ? "up-missing" : "" }, missing.length && U.file ? t("up.missing", { list: missing.join(", ") }) : t("up.footer")),
       h("div", { class: "up-foot-btns" },
-        h("button", { class: "btn btn-secondary neutral", type: "button", dataset: { key: "up-cancel" }, onClick: () => closeUpload() }, t("up.cancel")),
+        h("button", { class: "btn btn-secondary neutral", type: "button", disabled: U.sending, dataset: { key: "up-cancel" }, onClick: () => closeUpload() }, t("up.cancel")),
         h("button", {
-          class: "btn btn-primary", type: "button", disabled: !ready, "aria-disabled": ready ? "false" : "true",
+          class: "btn btn-primary", type: "button", "aria-disabled": ready ? "false" : "true", "aria-describedby": ready ? null : (problem ? "up-problem up-foot-msg" : "up-foot-msg"),
           title: ready ? null : t("up.missing", { list: missing.join(", ") }),
           dataset: { key: "up-submit" }, onClick: () => ready && submit(),
         }, U.sending ? t("up.sending") : t("up.submit")),
@@ -423,7 +444,7 @@ export function uploadDialog() {
     h("section", { class: "upload", role: "dialog", "aria-modal": "true", "aria-labelledby": "up-title" },
       h("div", { class: "up-head" },
         h("div", null, h("h2", { id: "up-title" }, t("up.title")), h("span", null, t("up.lead"))),
-        h("button", { class: "d-close", type: "button", "aria-label": t("up.close"), dataset: { key: "up-close" }, onClick: () => closeUpload() }, icon("close")),
+        h("button", { class: "d-close", type: "button", "aria-label": t("up.close"), disabled: U.sending, dataset: { key: "up-close" }, onClick: () => closeUpload() }, icon("close")),
       ),
       body,
     ),

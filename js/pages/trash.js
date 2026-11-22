@@ -39,12 +39,12 @@ export function trashPage() {
                   t("tr.line", { sub: subInfo(x.sub)?.label ?? x.sub, by: x.deletedBy || "—", when: whenText(x.deletedAt) })
                   + (x.sourceType ? t("tr.withSource", { type: x.sourceType.toUpperCase() }) : "")),
               ),
-              h("span", { class: "trash-days" }, t("tr.days", { n: left })),
+              h("span", { class: "trash-days" + (left <= 3 ? " soon" : "") }, t("tr.days", { n: left })),
               h("button", {
-                class: "btn btn-primary trash-btn", type: "button", dataset: { key: "tr-restore-" + x.code },
+                class: "btn btn-secondary trash-btn", type: "button", dataset: { key: "tr-restore-" + x.code }, "aria-label": t("tr.restore") + " " + x.code + " " + x.name,
                 onClick: () => saving(() => restoreAsset(x), t("toast.restored", { code: x.code })),
               }, t("tr.restore")),
-              h("button", { class: "btn btn-secondary trash-btn danger", type: "button", dataset: { key: "tr-purge-" + x.code }, onClick: () => askPurge(x) }, t("tr.purge")),
+              h("button", { class: "btn btn-secondary trash-btn danger", type: "button", dataset: { key: "tr-purge-" + x.code }, "aria-label": t("tr.purge") + " " + x.code + " " + x.name, onClick: () => askPurge(x) }, t("tr.purge")),
             );
           }))
         : h("div", { class: "dashed-empty" }, t("tr.empty")),

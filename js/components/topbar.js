@@ -49,7 +49,7 @@ export function topbar() {
           type: "button",
           "aria-pressed": grade === g ? "true" : "false",
           dataset: { key: "grade-" + g },
-          onClick: () => { setUi({ menu: "" }); setPref("grade", g); },
+          onClick: () => { setUi({ menu: "" }); setPref("grade", g); document.querySelector("[data-key='grade']")?.focus(); },
         }, g === "all" ? t("top.gradeAll") : g)),
         h("span", { class: "note" }, t("top.gradeNote")),
       ) : null,
@@ -64,7 +64,7 @@ function accountMenu() {
   const exp = keyExpiry();
   return h("span", { class: "menu-wrap" },
     h("button", {
-      class: "avatar", type: "button", title: t("top.account"), "aria-label": t("acc.menu"),
+      class: "avatar", type: "button", title: t("top.account"), "aria-label": t("top.me") + " – " + t("acc.menu"),
       "aria-expanded": open ? "true" : "false", dataset: { key: "account" },
       onClick: () => setUi({ menu: open ? "" : "account" }),
     }, t("top.me")),

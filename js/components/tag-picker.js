@@ -6,7 +6,8 @@ import { h, icon } from "../dom.js";
 import { state, t } from "../store.js";
 
 // tags: array ที่แก้ได้ · onChange(newTags) · open/onToggle: เมนูเปิดอยู่ไหม
-export function tagPicker({ tags, draft, open, onChange, onDraft, onToggle }) {
+export function tagPicker({ tags, draft, open, onChange, onDraft, onToggle, idPrefix = "up" }) {
+  const inputId = idPrefix + "-tag-input"; // หน้าต่างเพิ่มไฟล์กับกล่องแก้คำอธิบายใช้ id คนละตัว
   const aliases = state.tags.aliases || {};
   const add = (raw) => {
     const v = (aliases[raw.trim()] || raw.trim());
@@ -14,17 +15,21 @@ export function tagPicker({ tags, draft, open, onChange, onDraft, onToggle }) {
   };
 
   return h("div", { class: "tag-field" },
-    h("label", { for: "up-tag-input", class: "field-label" }, t("up.tags") + " ", h("span", { class: "muted" }, t("up.tagsNote"))),
+    h("label", { for: inputId, class: "field-label" }, t("up.tags") + " ", h("span", { class: "muted" }, t("up.tagsNote"))),
     h("div", { class: "tag-box" },
       tags.map((tg) => h("span", { class: "tag-chip" }, tg,
-        h("button", { type: "button", "aria-label": t("up.tagRemove", { t: tg }), dataset: { key: "tag-x-" + tg }, onClick: () => onChange(tags.filter((x) => x !== tg)) }, icon("close")))),
+        h("button", {
+          type: "button", "aria-label": t("up.tagRemove", { t: tg }), dataset: { key: "tag-x-" + tg },
+          // ลบชิปแล้วปุ่มหายไป: ย้ายโฟกัสไปช่องพิมพ์แท็ก ไม่ให้โฟกัสหลุดออกนอกหน้าต่าง
+          onClick: () => { onChange(tags.filter((x) => x !== tg)); document.getElementById(inputId)?.focus(); },
+        }, icon("close")))),
       h("input", {
-        id: "up-tag-input",
+        id: inputId,
         name: "tag",
         autocomplete: "off",
         placeholder: t("up.tagPh"),
         value: draft,
-        dataset: { key: "up-tag-input" },
+        dataset: { key: inputId },
         onInput: (e) => onDraft(e.target.value),
         onKeydown: (e) => {
           if (e.key === "Enter") { e.preventDefault(); add(e.target.value); onDraft(""); }
@@ -40,7 +45,7 @@ export function tagPicker({ tags, draft, open, onChange, onDraft, onToggle }) {
         onClick: onToggle,
       }, t("up.tagPick")),
     ),
-    open ? h("div", { class: "tag-menu", role: "dialog", "aria-label": t("up.tagMenu") },
+    open ? h("div", { class: "tag-menu", role: "group", "aria-label": t("up.tagMenu") },
       (state.tags.groups || []).map((g) => h("div", { class: "tag-group" },
         h("span", { class: "tag-group-name" }, g.name),
         h("div", { class: "tag-group-items" }, g.tags.map((tg) => {

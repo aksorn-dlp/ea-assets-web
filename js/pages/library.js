@@ -78,7 +78,7 @@ export function libraryPage({ onAdd }) {
       h("b", null, title),
       h("span", null, text),
       h("div", { class: "empty-actions" },
-        hasAny ? h("button", { class: "btn btn-secondary neutral small", type: "button", dataset: { key: "empty-clear" }, onClick: () => navigate("library", {}, { replace: true }) }, t("lib.clearFilters")) : null,
+        hasAny ? h("button", { class: "btn btn-secondary neutral small", type: "button", dataset: { key: "empty-clear" }, onClick: () => navigate("library", p.cat ? { cat: p.cat } : {}, { replace: true }) }, t("lib.clearFilters")) : null,
         h("button", { class: "btn btn-primary small", type: "button", dataset: { key: "empty-add" }, onClick: onAdd }, t("lib.addFile")),
       ),
     );

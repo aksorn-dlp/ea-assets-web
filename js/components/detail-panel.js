@@ -3,27 +3,42 @@
 // → ไฟล์แก้ไข → ไฟล์อื่นของตัวละคร → ดาวน์โหลด / เปิดใน GitHub / คัดลอกที่อยู่ → ข้อมูลไฟล์ → ลบ
 
 import { h, icon, swapLabel } from "../dom.js";
-import { state, t, emit, assets, copyText, setUi, navigate, sizeText, durationText, whenText, roleName, saving, memberName } from "../store.js";
+import { state, t, emit, assets, copyText, setUi, navigate, sizeText, durationText, whenText, roleName, saving, memberName, charsOf } from "../store.js";
 import { githubUrl } from "../github.js";
 import { saveDescription } from "../actions.js";
 import { toggleAudio, audioPlaying, videoEl, downloadFile, stopAudio } from "./media.js";
 import { tagPicker } from "./tag-picker.js";
-import { subInfo, kindLabel } from "../categories.js";
+import { charPicker } from "./char-picker.js";
+import { subInfo, kindLabel, charFieldOf } from "../categories.js";
 import { thumb } from "./thumb.js";
 import { gradeText } from "./card.js";
 import { askTrash } from "./confirm.js";
 
-// ค่าที่กำลังแก้ในกล่อง "แก้คำอธิบาย" (null = ไม่ได้แก้)
-let draft = null;
+// ค่าที่กำลังแก้ในกล่อง "แก้คำอธิบาย" แยกตามรหัสไฟล์ (กดไปดูไฟล์อื่นแล้วกลับมา สิ่งที่พิมพ์ค้างไว้ยังอยู่ ไม่หายเงียบ ๆ)
+const drafts = new Map();
+let draft = null; // ของไฟล์ที่เปิดอยู่ตอนนี้
+const snap = (d) => JSON.stringify([d.name, d.usage, d.tags, d.chars, d.mood]);
+const dirty = (d) => !!d && snap(d) !== d.orig;
+
+// Esc ระหว่างแก้คำอธิบาย: ยกเลิกการแก้ (ถามก่อนถ้าพิมพ์อะไรไว้) ไม่ปิดทั้งแผง · คืนค่า true = จัดการแล้ว
+export function cancelEdit() {
+  if (!draft) return false;
+  if (dirty(draft) && !confirm(t("d.discardEdit"))) return true;
+  drafts.delete(draft.code);
+  draft = null;
+  emit();
+  document.querySelector("[data-key='d-edit']")?.focus();
+  return true;
+}
 
 function editBox(a) {
   const d = draft;
   const savedKey = "saved-" + a.code;
   const save = async () => {
     const ok = await saving(() => saveDescription(a, {
-      name: d.name.trim() || a.name, usage: d.usage.trim() || null, tags: d.tags, character: d.character.trim() || null, mood: d.mood.trim() || null,
+      name: d.name.trim() || a.name, usage: d.usage.trim() || null, tags: d.tags, characters: d.chars.slice(), character: d.chars[0] || null, mood: d.mood.trim() || null,
     }), t("d.editSaved") + " · " + t("save.later"));
-    if (ok) { draft = null; state.ui.copied = savedKey; emit(); }
+    if (ok) { drafts.delete(d.code); draft = null; state.ui.copied = savedKey; emit(); }
   };
   const field = (key, label, multiline) => h("label", { class: "field" }, h("span", { class: "field-label" }, label),
     multiline
@@ -33,12 +48,15 @@ function editBox(a) {
     h("b", null, t("d.editTitle")),
     field("name", t("d.editName")),
     field("usage", t("d.editUsage"), true),
-    tagPicker({ tags: d.tags, draft: d.tagDraft, open: d.tagMenu, onChange: (tags) => { d.tags = tags; emit(); }, onDraft: (v) => { d.tagDraft = v; }, onToggle: () => { d.tagMenu = !d.tagMenu; emit(); } }),
-    h("div", { class: "d-edit-two" }, field("character", t("d.editCharacter")), field("mood", t("d.editMood"))),
+    tagPicker({ tags: d.tags, draft: d.tagDraft, open: d.tagMenu, onChange: (tags) => { d.tags = tags; emit(); }, onDraft: (v) => { d.tagDraft = v; }, onToggle: () => { d.tagMenu = !d.tagMenu; emit(); }, idPrefix: "de" }),
+    // ช่องตัวละคร: เฉพาะหมวดที่เกี่ยวกับตัวละคร หรือไฟล์เก่าที่เคยผูกตัวละครไว้ (จะได้เอาออกได้)
+    charFieldOf(a.sub) || charsOf(a).length ? charPicker({ chars: d.chars, onChange: (chars) => { d.chars = chars; emit(); }, required: charFieldOf(a.sub) === "required", keyPrefix: "de-ch" }) : null,
+    field("mood", t("d.editMood")),
+    charFieldOf(a.sub) === "required" && !d.chars.length ? h("span", { class: "d-edit-need" }, t("d.needChar")) : null,
     h("span", { class: "muted small" }, t("d.editNote")),
     h("div", { class: "d-edit-btns" },
-      h("button", { class: "btn btn-secondary neutral small", type: "button", dataset: { key: "de-cancel" }, onClick: () => { draft = null; emit(); } }, t("d.editCancel")),
-      h("button", { class: "btn btn-primary small", type: "button", disabled: !!state.ui.saving, dataset: { key: "de-save" }, onClick: save }, swapLabel([t("d.editSave"), t("save.busy").replace("บน GitHub", "")], state.ui.saving ? 1 : 0)),
+      h("button", { class: "btn btn-secondary neutral small", type: "button", dataset: { key: "de-cancel" }, onClick: () => cancelEdit() }, t("d.editCancel")),
+      h("button", { class: "btn btn-primary small", type: "button", disabled: !!state.ui.saving || (charFieldOf(a.sub) === "required" && !d.chars.length), dataset: { key: "de-save" }, onClick: save }, swapLabel([t("d.editSave"), t("d.editSaving")], state.ui.saving ? 1 : 0)),
     ),
   );
 }
@@ -53,7 +71,10 @@ export function detailPanel(a, { blobUrl } = {}) {
   const sayText = "ใช้ " + a.code + " " + t("say." + a.sub);
   const playable = !!a.duration && a.sub !== "brand/templates";
   const hasSource = !!(a.sourceFile || a.sourceLink);
-  const sibs = a.character ? assets().filter((x) => x.character === a.character && x.code !== a.code) : [];
+  // ไฟล์อื่นของตัวละครเดียวกัน (ตัวละครแรกของไฟล์นี้) ทุกหมวด
+  const chars = charsOf(a);
+  const mainChar = chars[0] || "";
+  const sibs = mainChar ? assets().filter((x) => x.code !== a.code && charsOf(x).includes(mainChar)) : [];
   const infoOpen = state.ui.infoOpen;
   const close = () => { const p = { ...state.route.params }; delete p.sel; navigate("library", p, { replace: true }); };
   const pick = (x) => navigate("library", { ...state.route.params, sel: x.code }, { replace: true });
@@ -62,7 +83,7 @@ export function detailPanel(a, { blobUrl } = {}) {
   const fmt = a.format === "FOLDER" ? "โฟลเดอร์" : a.format;
   const isVideo = /\.(mp4|webm|mov)$/i.test(a.path);
   const isFolderAsset = a.format === "FOLDER" || a.format === "FRAMES";
-  if (draft && draft.code !== a.code) draft = null;
+  draft = drafts.get(a.code) || null;
   const editing = !!draft;
   if (!(a.kind === "audio")) stopAudio();
 
@@ -92,7 +113,7 @@ export function detailPanel(a, { blobUrl } = {}) {
       h("span", { class: "d-kind " + a.kind }, kindLabel(a.kind) + " / " + (sub?.label ?? "")),
       h("button", { class: "d-close", type: "button", "aria-label": t("d.close"), dataset: { key: "d-close" }, onClick: close }, icon("close")),
     ),
-    h("div", { class: "d-stage" + (isVideo ? " video" : "") }, isVideo ? videoEl(a.path, a.transparent) : h("div", { class: "d-stage-frame" }, thumb(a, { blobUrl }))),
+    h("div", { class: "d-stage" + (isVideo ? " video" : "") }, isVideo ? videoEl(a.path, a.transparent, a.code + " " + a.name) : h("div", { class: "d-stage-frame" }, thumb(a, { blobUrl }))),
     a.kind === "audio" ? h("div", { class: "d-player" },
       h("button", { class: "d-play" + (audioPlaying(a.path) ? " playing" : ""), type: "button", "aria-label": audioPlaying(a.path) ? t("d.pause") : t("d.play"), dataset: { key: "d-play" }, onClick: () => toggleAudio(a.path) }, icon("play"), icon("pause")),
       h("div", { class: "d-track" }, h("div", { class: "d-progress" })),
@@ -120,12 +141,18 @@ export function detailPanel(a, { blobUrl } = {}) {
       h("div", { class: "d-rows" },
         row(t("d.desc"), a.usage || "—"),
         row(t("d.tags"), a.tags?.length ? a.tags.join(", ") : "—"),
+        chars.length ? row(t("ch.label"), chars.join(", ")) : null,
         row(t("d.grades"), gradeText(a.grades, state.grades)),
         a.kind === "image" ? row(t("d.image"), motionText) : null,
         a.orientation ? row(t("d.ori"), a.orientation === "portrait" ? t("d.oriPort") : t("d.oriLand")) : null,
         a.role ? row(t("d.std"), roleName(a.role)) : null,
       ),
-      h("button", { class: "btn-small accent", type: "button", dataset: { key: "d-edit" }, onClick: () => { draft = { code: a.code, name: a.name, usage: a.usage || "", tags: [...(a.tags || [])], character: a.character || "", mood: a.mood || "", tagDraft: "", tagMenu: false }; emit(); } }, a.usage ? t("d.editDesc") : t("d.addDesc")),
+      h("button", { class: "btn-small accent", type: "button", dataset: { key: "d-edit" }, onClick: () => {
+        const d = { code: a.code, name: a.name, usage: a.usage || "", tags: [...(a.tags || [])], chars: [...charsOf(a)], mood: a.mood || "", tagDraft: "", tagMenu: false };
+        d.orig = snap(d);
+        drafts.set(a.code, d);
+        emit();
+      } }, a.usage ? t("d.editDesc") : t("d.addDesc")),
     ),
     hasSource ? h("div", { class: "d-source" },
       h("span", { class: "d-source-type", translate: "no" }, (a.sourceType || "").toUpperCase()),
@@ -139,8 +166,8 @@ export function detailPanel(a, { blobUrl } = {}) {
     ) : null,
     sibs.length ? h("div", { class: "d-sibs" },
       h("div", { class: "d-sibs-head" },
-        h("span", null, t("d.others", { name: a.character })),
-        h("button", { class: "btn-link", type: "button", dataset: { key: "d-seeall" }, onClick: () => navigate("library", { cat: "image/characters", char: a.character }) }, t("d.seeAll", { name: a.character })),
+        h("span", null, t("d.others", { name: mainChar })),
+        h("button", { class: "btn-link", type: "button", dataset: { key: "d-seeall" }, onClick: () => navigate("library", { char: mainChar }) }, t("d.seeAll", { name: mainChar })),
       ),
       h("div", { class: "d-sib-list" }, sibs.map((x) => h("button", { class: "sib", type: "button", dataset: { key: "sib-" + x.code }, onClick: () => pick(x) }, x.code + " · " + x.name))),
     ) : null,

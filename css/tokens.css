@@ -51,23 +51,46 @@
   --brand-tile-bg: #1D1D1F;
   --brand-tile-fg: #FFFFFF;
 
+  /* ค่ากลางที่ใช้ร่วมกันทั้งเว็บ (จัดระเบียบ 2026-11-22: เดิมแต่ละไฟล์เขียนตัวเลขเอง) */
+  --field-border: #86868B;     /* เส้นขอบช่องกรอก/สวิตช์ปิด: ตัดกับพื้นอย่างน้อย 3:1 ตามมาตรฐาน WCAG */
+  --dialog-shadow: 0 30px 80px rgba(16, 24, 32, 0.28);
+  --on-gold: #1D1D1F;          /* ตัวหนังสือบนพื้นทอง (ทุกโหมด) */
+  --on-violet: #FFFFFF;        /* ตัวหนังสือบนพื้นม่วง (ทุกโหมด) */
+  --danger: #C62F22;           /* ปุ่มลบถาวร */
+  --danger-edge: #8F1B12;
+
   /* ตัวอักษร */
   --font: "Anuphan", sans-serif;
   --mono: "JetBrains Mono", monospace;
+
+  /* ขนาดตัวอักษร (ค่าตามแบบหน้าเว็บ .dc.html ใช้ชื่อแทนตัวเลข แก้ที่นี่ที่เดียว) */
+  --fs-tiny: 11px;
+  --fs-caption: 12px;
+  --fs-meta: 12.5px;
+  --fs-small: 13px;
+  --fs-label: 13.5px;
+  --fs-body: 14px;
+  --fs-body-lg: 14.5px;
+  --fs-ui: 15px;
+  --fs-lead: 15.5px;
 
   /* มุมโค้ง */
   --r-sm: 10px;
   --r-md: 12px;
   --r-btn: 14px;
+  --r-menu: 16px;
   --r-card: 18px;
   --r-panel: 20px;
+  --r-dialog: 22px;
   --r-hero: 28px;
+  --r-pill: 980px;
 
   --topbar-h: 72px;
   --side-w: 252px;
   --side-w-collapsed: 76px;
 }
 
+/* โหมดมืด 2 ชุดด้านล่างต้องมีค่าเหมือนกันทุกบรรทัด (ชุดแรก = ตามระบบ · ชุดสอง = กดเลือกโหมดมืดเอง) แก้ชุดไหนต้องแก้อีกชุดด้วย */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
@@ -103,6 +126,8 @@
     --cat-video: #C6AEF5;
     --brand-tile-bg: #F5F5F7;
     --brand-tile-fg: #1D1D1F;
+    --field-border: #6E6E73;
+    --dialog-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
   }
 }
 
@@ -140,4 +165,6 @@
   --cat-video: #C6AEF5;
   --brand-tile-bg: #F5F5F7;
   --brand-tile-fg: #1D1D1F;
+  --field-border: #6E6E73;
+  --dialog-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
 }

@@ -87,10 +87,11 @@ async function request(path, { method = "GET", body, raw = false, token = getTok
   }
   let detail = "";
   try { detail = (await res.json()).message || ""; } catch { /* ไม่มีข้อความ */ }
-  if (res.status === 404) throw new GitHubError("notfound", "ไม่พบ" + (detail ? " (" + detail + ")" : ""), 404);
+  if (detail) console.warn("GitHub", res.status, detail); // ข้อความภาษาอังกฤษจาก GitHub เก็บไว้ดูตอนแก้ปัญหา ไม่โชว์ผู้ใช้
+  if (res.status === 404) throw new GitHubError("notfound", "ไม่พบไฟล์นี้ในคลัง อาจถูกย้ายหรือลบไปแล้ว กดปุ่ม “ซิงก์แล้ว” ที่เมนูซ้าย แล้วลองใหม่", 404);
   if (res.status === 403) throw new GitHubError("forbidden", "กุญแจนี้ไม่มีสิทธิ์ทำสิ่งนี้ ตรวจว่าตั้ง Contents เป็น Read and write แล้ว", 403);
-  if (res.status === 409 || res.status === 422) throw new GitHubError("conflict", "มีคนแก้คลังพร้อมกัน ลองใหม่อีกครั้ง" + (detail ? " (" + detail + ")" : ""), res.status);
-  throw new GitHubError("other", `GitHub ตอบกลับผิดพลาด (${res.status}) ${detail}`, res.status);
+  if (res.status === 409 || res.status === 422) throw new GitHubError("conflict", "มีคนอื่นแก้คลังในเวลาเดียวกัน กดปุ่ม “ซิงก์แล้ว” ที่เมนูซ้าย แล้วลองใหม่", res.status);
+  throw new GitHubError("other", `ทำรายการไม่สำเร็จ (รหัส ${res.status}) ลองใหม่อีกครั้ง ถ้ายังไม่ได้ ให้แจ้งผู้ดูแลคลังพร้อมรหัสนี้`, res.status);
 }
 
 // ---------- ทดสอบการเชื่อมต่อ (หน้าเชื่อมต่อ ขั้นที่ 3) ----------
@@ -173,7 +174,7 @@ export async function commit(message, changes, { retries = 2 } = {}) {
       if (c.remove) { entries.push({ path: c.path, mode: "100644", type: "blob", sha: null }); continue; }
       if (c.from) {
         const sha = shaOf(c.from);
-        if (!sha) throw new GitHubError("notfound", "ไม่พบไฟล์ " + c.from + " ในคลัง (อาจถูกย้ายไปแล้ว) กด ซิงก์ แล้วลองใหม่");
+        if (!sha) throw new GitHubError("notfound", "ไม่พบไฟล์ " + c.from + " ในคลัง (อาจถูกย้ายไปแล้ว) กดปุ่ม “ซิงก์แล้ว” ที่เมนูซ้าย แล้วลองใหม่");
         entries.push({ path: c.path, mode: "100644", type: "blob", sha });
         continue;
       }

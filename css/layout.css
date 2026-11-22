@@ -16,7 +16,7 @@ body {
   background: var(--page);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: var(--fs-ui);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -35,7 +35,7 @@ h1, h2, h3 { text-wrap: balance; }
   left: 8px;
   z-index: 100;
   padding: 10px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 700;
@@ -94,7 +94,7 @@ h1, h2, h3 { text-wrap: balance; }
 .brand-mark { flex: 0 0 auto; width: 42px; height: 42px; display: block; }
 .brand-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .brand-name b { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
-.brand-name span { font-size: 12.5px; font-weight: 600; color: var(--accent-text); white-space: nowrap; }
+.brand-name span { font-size: var(--fs-meta); font-weight: 600; color: var(--accent-text); white-space: nowrap; }
 
 .side-middle {
   flex: 1 1 auto;
@@ -116,7 +116,7 @@ h1, h2, h3 { text-wrap: balance; }
   border-top: 2px solid var(--line);
 }
 .side-divider { height: 2px; margin: 12px 4px; background: var(--line); flex: 0 0 auto; }
-.side-heading { padding: 0 12px 4px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.side-heading { padding: 0 12px 4px; font-size: var(--fs-small); font-weight: 700; color: var(--ink-2); }
 
 .app.side-collapsed .side-label,
 .app.side-collapsed .side-count,
@@ -228,3 +228,10 @@ h1, h2, h3 { text-wrap: balance; }
     animation: none !important;
   }
 }
+
+/* ---------- หน้ารอโหลด / โหลดไม่สำเร็จ (ก่อนมีรายการไฟล์) ---------- */
+.boot { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--page); }
+.boot-msg { font-size: var(--fs-ui); color: var(--ink-2); }
+.boot-card { max-width: 480px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 28px; border-radius: var(--r-panel); background: var(--surface); border: 2px solid var(--card-border); border-bottom-width: 4px; }
+.boot-card b { font-size: 18px; font-weight: 700; }
+.boot-card p { font-size: var(--fs-body-lg); line-height: 1.6; color: var(--ink-2); }

@@ -47,9 +47,9 @@ export const audioPlaying = (path) => !!audio && audioPath === path && !audio.pa
 
 // ---------- วิดีโอ: เก็บ element ไว้ใช้ซ้ำ ตอนหน้าวาดใหม่วิดีโอจะไม่เริ่มใหม่ ----------
 const videos = new Map();
-export function videoEl(path, transparent) {
+export function videoEl(path, transparent, label = "") {
   if (!videos.has(path)) {
-    const v = h("video", { class: "d-video" + (transparent ? " checker" : ""), controls: true, playsinline: true, preload: "metadata", "aria-label": t("d.play") });
+    const v = h("video", { class: "d-video" + (transparent ? " checker" : ""), controls: true, playsinline: true, preload: "metadata", "aria-label": label || path.split("/").pop() });
     fileUrl(path).then((url) => { v.src = url; }).catch((e) => toast(e.message || t("d.loadFail")));
     videos.set(path, v);
   }

@@ -25,6 +25,16 @@ export const SUBS = [
   { sub: "brand/templates", kind: "brand", prefix: "TPL", label: "เทมเพลต HyperFrames" },
 ];
 
+// หมวดไหนมีช่อง "ตัวละครในไฟล์นี้" (หมวดอื่นซ่อนช่องนี้)
+// required = ต้องเลือกอย่างน้อย 1 · optional = เลือกได้ถ้ามีตัวละครอยู่ในไฟล์
+export const CHAR_FIELD = {
+  "images/characters": "required",
+  "audio/voice": "required",
+  "images/illustrations": "optional",
+  "video/clips": "optional",
+};
+export const charFieldOf = (sub) => CHAR_FIELD[sub] || "";
+
 export const GRADES_DEFAULT = ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6", "ม.1", "ม.2", "ม.3", "ม.4", "ม.5", "ม.6"];
 
 export const kindLabel = (kind) => KINDS.find((k) => k.key === kind)?.label ?? kind;

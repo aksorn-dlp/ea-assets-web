@@ -25,13 +25,32 @@ export const state = {
   ui: { menu: "", syncing: false, copied: "", toast: null, confirm: null, infoOpen: false },
 };
 
+// ---------- ประกาศให้โปรแกรมอ่านหน้าจอ ----------
+// ใช้ <div id="live"> ใน index.html ที่อยู่นอกส่วนที่วาดใหม่ทุกครั้ง (กล่องที่สร้างใหม่พร้อมข้อความ โปรแกรมอ่านหน้าจอมักไม่อ่าน)
+export function announce(text) {
+  const el = document.getElementById("live");
+  if (!el) return;
+  el.textContent = "";
+  setTimeout(() => { el.textContent = text; }, 60); // ล้างก่อนแล้วค่อยใส่ ข้อความเดิมซ้ำก็ยังถูกอ่าน
+}
+
 // ---------- toast (แถบแจ้งผลด้านล่าง) ----------
+// มีปุ่ม "เลิกทำ" = แสดง 10 วินาที · ชี้เมาส์หรือโฟกัสที่แถบ = หยุดนับเวลา (คนใช้คีย์บอร์ดจะกดเลิกทำทัน)
 let toastTimer;
+let toastMs = 0;
 export function toast(text, { undo, ms = 4000 } = {}) {
   clearTimeout(toastTimer);
   state.ui.toast = { text, undo };
+  announce(text);
   emit();
-  toastTimer = setTimeout(() => { state.ui.toast = null; emit(); }, undo ? 5000 : ms);
+  toastMs = undo ? 10000 : ms;
+  toastTimer = setTimeout(() => { state.ui.toast = null; emit(); }, toastMs);
+}
+export function pauseToast() { clearTimeout(toastTimer); }
+export function resumeToast() {
+  if (!state.ui.toast || state.ui.saving) return;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { state.ui.toast = null; emit(); }, Math.min(toastMs, 4000));
 }
 export function closeToast() {
   clearTimeout(toastTimer);
@@ -49,7 +68,10 @@ export async function saving(fn, doneText, opts) {
     toast(doneText, opts);
     return true;
   } catch (e) {
-    toast(t("save.fail") + " " + (e?.message || e), { ms: 8000 });
+    // ข้อความจาก GitHubError เป็นภาษาไทยที่บอกวิธีแก้อยู่แล้ว · ข้อผิดพลาดอื่น (ไม่คาดคิด) ใช้ข้อความกลาง ไม่โชว์ภาษาอังกฤษ
+    const reason = e?.name === "GitHubError" || e?.kind ? e.message : t("save.failOther");
+    if (!e?.kind) console.error(e);
+    toast(t("save.fail") + " " + reason, { ms: 12000 });
     return false;
   } finally {
     state.ui.saving = false;
@@ -92,6 +114,7 @@ export async function copyText(key, text, selectKey) {
     return;
   }
   clearTimeout(copyTimer);
+  announce(t("copy.announce", { text }));
   state.ui.copied = key;
   emit();
   copyTimer = setTimeout(() => { state.ui.copied = ""; emit(); }, 2000);
@@ -215,6 +238,11 @@ darkQuery.addEventListener("change", () => emit());
 
 // ชื่อช่องของมาตรฐานจาก standard.json (ไม่มีให้ใช้ชื่อในไฟล์ข้อความ)
 export const roleName = (id) => state.standard.slots.find((s) => s.id === id)?.name ?? t("role." + id);
+
+// ตัวละคร: รายชื่อกลางอยู่ใน tags.json → characters (ผู้ดูแลเพิ่มได้ที่ จัดการคลัง › ตัวละคร)
+// 1 ไฟล์มีได้หลายตัวละคร: ใช้ช่อง characters (array) ถ้าไฟล์เก่ามีแค่ character (ชื่อเดียว) ก็ยังนับ
+export const characterList = () => state.tags?.characters || [];
+export const charsOf = (a) => (Array.isArray(a.characters) && a.characters.length ? a.characters : a.character ? [a.character] : []);
 
 // ชื่อคนอัป: ใช้ชื่อเล่นที่ผู้ดูแลตั้งไว้ใน tags.json → members ถ้าไม่มีใช้ชื่อบัญชี GitHub
 export const memberName = (login) => (login ? state.tags?.members?.[login] || login : "—");
