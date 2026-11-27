@@ -2,7 +2,7 @@
 // หน้าเว็บอ่านจาก store แล้ววาดใหม่ทุกครั้งที่ store เปลี่ยน
 
 import { USE_SAMPLE } from "./config.js";
-import { getToken, readJson, whoAmI } from "./github.js";
+import { isConnected, readJson, whoAmI } from "./github.js";
 import { GRADES_DEFAULT, catMatches } from "./categories.js";
 
 const PREF_KEY = "ea-assets-prefs";
@@ -18,6 +18,7 @@ export const state = {
   grades: GRADES_DEFAULT,
   isAdmin: false, // ชื่อบัญชีอยู่ใน admins ของ tags.json
   login: "",      // ชื่อบัญชี GitHub ที่เชื่อมต่ออยู่
+  loginError: "", // ข้อความ (หรือคีย์ใน ui-text) ที่บอกว่าล็อกอินด้วย GitHub ไม่สำเร็จเพราะอะไร
   needsKey: false, // ยังไม่มีกุญแจในเครื่อง ต้องไปหน้าเชื่อมต่อ
   loading: false,
   route: { view: "home", params: {} },
@@ -283,7 +284,7 @@ export async function loadData() {
         ["data/sample-catalog.json", "data/sample-tags.json", "data/sample-standard.json"].map((u) => fetch(u).then((r) => r.json())));
       shiftSampleDates(catalog);
       Object.assign(state, { catalog, tags, standard, isAdmin: true, login: "pichowaporn-aksorn" });
-    } else if (!getToken()) {
+    } else if (!isConnected()) {
       state.needsKey = true;
     } else {
       // อ่าน catalog.json ไฟล์เดียวก็รู้ทุกอย่าง + ไฟล์ตั้งค่าที่ผู้ดูแลแก้ได้

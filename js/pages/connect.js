@@ -5,13 +5,16 @@
 import { h, icon } from "../dom.js";
 import { state, t, emit, assets, navigate, loadData } from "../store.js";
 import { saveToken, looksLikeToken, testConnection } from "../github.js";
+import { authEnabled } from "../auth.js";
+import { loginView } from "./connect-login.js";
 
 const NEW_TOKEN_URL = "https://github.com/settings/personal-access-tokens/new";
 const TOKEN_LIST_URL = "https://github.com/settings/personal-access-tokens";
 
 // ค่าในหน้านี้ (ไม่เก็บกุญแจไว้ใน URL หรือที่อื่นจนกว่าจะทดสอบผ่าน)
 let C = null;
-const reset = (mode) => { C = { mode, step: 1, token: "", remember: true, error: "", testing: false, result: null }; };
+// method: "" = ยังไม่เลือกวิธี (แสดงปุ่มเข้าสู่ระบบด้วย GitHub) · "key" = วิธีกุญแจเดิม (ถ้าปิดการล็อกอิน ใช้วิธีนี้เลย)
+const reset = (mode) => { C = { mode, method: authEnabled() ? "" : "key", step: 1, token: "", remember: true, error: "", testing: false, result: null }; };
 const set = (patch) => { Object.assign(C, patch); emit(); };
 
 export const thaiDate = (d) => new Intl.DateTimeFormat("th-TH-u-ca-gregory", { day: "numeric", month: "short", year: "numeric" }).format(d);
@@ -30,6 +33,7 @@ async function runTest() {
 
 export function connectPage(mode) {
   if (!C || C.mode !== mode) reset(mode);
+  if (!C.method) return loginView(() => set({ method: "key" }));
   const renew = mode === "renew";
   const step = C.step;
   const r = renew ? "r" : "";

@@ -22,6 +22,8 @@ import { adminStandardPage } from "./pages/admin-standard.js";
 import { connectPage } from "./pages/connect.js";
 import { renewPage } from "./pages/renew.js";
 import { keyWarning } from "./components/key-warning.js";
+import { authEnabled } from "./auth.js";
+import { hasLoginCallback, completeLoginFromUrl } from "./login.js";
 
 const root = document.getElementById("app");
 
@@ -92,7 +94,7 @@ function bootScreen() {
         }, t("load.retry")),
       ));
   }
-  return h("main", { class: "boot", id: "content", tabindex: "-1" }, h("span", { class: "boot-msg", role: "status" }, t("load.loading")));
+  return h("main", { class: "boot", id: "content", tabindex: "-1" }, h("span", { class: "boot-msg", role: "status" }, state.text["load.loading"] || "กำลังโหลด…"));
 }
 
 function render() {
@@ -218,10 +220,15 @@ window.addEventListener("hashchange", () => {
   emit();
 });
 
-// GitHub ตอบ 401 (กุญแจหมดอายุ/ถูกยกเลิก) → เปิดหน้าต่ออายุเอง
-setUnauthorizedHandler(() => { if (state.route.view !== "renew") navigate("renew"); });
+// GitHub ตอบ 401 (กุญแจหมดอายุ/ถูกยกเลิก) → เปิดหน้าต่ออายุเอง · ถ้าเปิดการล็อกอินด้วย GitHub ไว้ พาไปหน้าเข้าสู่ระบบ
+setUnauthorizedHandler(() => {
+  const to = authEnabled() ? "connect" : "renew";
+  if (state.route.view !== to) navigate(to);
+});
 
 state.route = parseHash();
 applyTheme();
 subscribe(render);
-load();
+// GitHub พากลับมาพร้อม ?code=… (ล็อกอินด้วย GitHub): แลกบัตรผ่านให้เสร็จก่อนโหลดรายการจากคลัง
+if (hasLoginCallback()) emit();
+completeLoginFromUrl().then(() => { state.route = parseHash(); load(); });

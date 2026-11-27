@@ -3,6 +3,7 @@
 // ห้ามส่งกุญแจไปที่ไหนนอกจาก api.github.com
 
 import { OWNER, REPO, BRANCH, USE_SAMPLE } from "./config.js";
+import { appAccessToken, hasAppSession, clearSession } from "./auth.js";
 
 const API = "https://api.github.com";
 const TOKEN_KEY = "ea-gh-token";
@@ -19,15 +20,19 @@ export function saveToken(token, remember) {
   safe(() => { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); });
   safe(() => (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token));
 }
-// ปุ่ม "ออกจากระบบ" ลบกุญแจออกจากเครื่อง
+// ปุ่ม "ออกจากระบบ" ลบกุญแจและบัตรผ่านล็อกอินออกจากเครื่อง
 export function clearToken() {
   safe(() => { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(EXPIRY_KEY); });
+  clearSession();
 }
+// มีทางเข้าคลังในเครื่องนี้ไหม: กุญแจที่วางไว้ หรือบัตรผ่านจากการล็อกอินด้วย GitHub
+export const isConnected = () => !!getToken() || hasAppSession();
 export const looksLikeToken = (s) => /^github_pat_[A-Za-z0-9_]{20,}$/.test((s || "").trim());
 
 // วันหมดอายุ: อ่านจาก header github-authentication-token-expiration ที่ GitHub ส่งกลับมา
 // (ถ้าเบราว์เซอร์อ่าน header นี้ไม่ได้ ใช้วันที่เชื่อมต่อ + 1 ปี ตามที่สอนให้ตั้งไว้)
 export function keyExpiry() {
+  if (hasAppSession()) return null; // ล็อกอินด้วย GitHub: บัตรผ่านต่ออายุให้เอง ไม่มีวันหมดอายุให้เตือน
   const saved = safe(() => localStorage.getItem(EXPIRY_KEY));
   if (saved) return new Date(saved);
   if (USE_SAMPLE) { const d = new Date(); d.setDate(d.getDate() + 5); return d; }
@@ -54,16 +59,31 @@ export class GitHubError extends Error {
 let onUnauthorized = () => {};
 export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
 
+const LOGIN_EXPIRED = "การล็อกอินหมดอายุหรือถูกยกเลิก กดเข้าสู่ระบบด้วย GitHub อีกครั้ง";
+
 const enc = (path) => path.split("/").map(encodeURIComponent).join("/");
 
-async function request(path, { method = "GET", body, raw = false, token = getToken(), quiet401 = false } = {}) {
+async function request(path, opts = {}) {
+  const { method = "GET", body, raw = false, token, quiet401 = false, retried = false } = opts;
+  const viaLogin = token === undefined && hasAppSession();
+  let tk = token;
+  if (tk === undefined) {
+    if (viaLogin) {
+      try { tk = await appAccessToken(); }
+      catch { throw new GitHubError("offline", "เชื่อมต่อ GitHub ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"); }
+      if (!tk) {
+        if (!quiet401) onUnauthorized();
+        throw new GitHubError("unauthorized", LOGIN_EXPIRED, 401);
+      }
+    } else tk = getToken();
+  }
   let res;
   try {
     res = await fetch(API + path, {
       method,
       cache: "no-store",
       headers: {
-        Authorization: "Bearer " + token,
+        Authorization: "Bearer " + tk,
         Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         ...(body ? { "Content-Type": "application/json" } : {}),
@@ -77,8 +97,13 @@ async function request(path, { method = "GET", body, raw = false, token = getTok
   if (res.ok) return raw ? res : res.status === 204 ? null : res.json();
 
   if (res.status === 401) {
+    // ล็อกอินด้วย GitHub: ลองต่ออายุบัตรผ่านแล้วทำซ้ำอีกครั้งก่อนยอมแพ้
+    if (viaLogin && !retried) {
+      const again = await appAccessToken({ force: true }).catch(() => "");
+      if (again) return request(path, { ...opts, retried: true });
+    }
     if (!quiet401) onUnauthorized();
-    throw new GitHubError("unauthorized", "กุญแจใช้ไม่ได้แล้ว (หมดอายุหรือถูกยกเลิก) ต่ออายุกุญแจแล้วลองใหม่", 401);
+    throw new GitHubError("unauthorized", viaLogin ? LOGIN_EXPIRED : "กุญแจใช้ไม่ได้แล้ว (หมดอายุหรือถูกยกเลิก) ต่ออายุกุญแจแล้วลองใหม่", 401);
   }
   if ((res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0") {
     const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
@@ -89,7 +114,7 @@ async function request(path, { method = "GET", body, raw = false, token = getTok
   try { detail = (await res.json()).message || ""; } catch { /* ไม่มีข้อความ */ }
   if (detail) console.warn("GitHub", res.status, detail); // ข้อความภาษาอังกฤษจาก GitHub เก็บไว้ดูตอนแก้ปัญหา ไม่โชว์ผู้ใช้
   if (res.status === 404) throw new GitHubError("notfound", "ไม่พบไฟล์นี้ในคลัง อาจถูกย้ายหรือลบไปแล้ว กดปุ่ม “ซิงก์แล้ว” ที่เมนูซ้าย แล้วลองใหม่", 404);
-  if (res.status === 403) throw new GitHubError("forbidden", "กุญแจนี้ไม่มีสิทธิ์ทำสิ่งนี้ ตรวจว่าตั้ง Contents เป็น Read and write แล้ว", 403);
+  if (res.status === 403) throw new GitHubError("forbidden", viaLogin ? "บัญชีนี้ไม่มีสิทธิ์ทำสิ่งนี้ ต้องมีสิทธิ์เขียนในทีม English Arena แจ้งผู้ดูแลคลังเพื่อตรวจสิทธิ์" : "กุญแจนี้ไม่มีสิทธิ์ทำสิ่งนี้ ตรวจว่าตั้ง Contents เป็น Read and write แล้ว", 403);
   if (res.status === 409 || res.status === 422) throw new GitHubError("conflict", "มีคนอื่นแก้คลังในเวลาเดียวกัน กดปุ่ม “ซิงก์แล้ว” ที่เมนูซ้าย แล้วลองใหม่", res.status);
   throw new GitHubError("other", `ทำรายการไม่สำเร็จ (รหัส ${res.status}) ลองใหม่อีกครั้ง ถ้ายังไม่ได้ ให้แจ้งผู้ดูแลคลังพร้อมรหัสนี้`, res.status);
 }
@@ -121,6 +146,24 @@ export async function testConnection(token) {
     safe(() => localStorage.setItem(EXPIRY_KEY, expiresAt.toISOString()));
   }
   return { ok: true, login: user?.login || "", expiresAt, private: repo.private };
+}
+
+// ตรวจหลังล็อกอินด้วย GitHub: บัญชีนี้เข้าคลังได้และเขียนได้ไหม (ไม่ผ่าน = ไม่ได้อยู่ในทีม English Arena)
+export async function testAppAccess(token) {
+  let repo;
+  try {
+    repo = await request(`/repos/${OWNER}/${REPO}`, { token, quiet401: true });
+  } catch (e) {
+    if (["notfound", "forbidden", "unauthorized"].includes(e.kind)) {
+      throw new GitHubError("norepo", "บัญชี GitHub นี้ยังเข้าคลัง English Arena ไม่ได้ ตรวจว่าตอบรับคำเชิญเข้าทีมแล้ว หรือแจ้งผู้ดูแลคลังให้เพิ่มสิทธิ์ แล้วลองใหม่");
+    }
+    throw e;
+  }
+  if (repo.permissions && !repo.permissions.push) {
+    throw new GitHubError("readonly", "บัญชีนี้อ่านคลังได้ แต่ส่งไฟล์เข้าคลังไม่ได้ แจ้งผู้ดูแลคลังให้เพิ่มสิทธิ์เขียนในทีม English Arena");
+  }
+  const user = await request("/user", { token, quiet401: true }).catch(() => null);
+  return { ok: true, login: user?.login || "" };
 }
 
 // ---------- อ่าน ----------

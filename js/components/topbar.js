@@ -4,6 +4,7 @@
 import { h, icon } from "../dom.js";
 import { state, t, setPref, setUi, navigate, toast, loadData } from "../store.js";
 import { clearToken, keyExpiry } from "../github.js";
+import { hasAppSession } from "../auth.js";
 import { thaiDate } from "../pages/connect.js";
 
 export function topbar() {
@@ -74,7 +75,7 @@ function accountMenu() {
         state.isAdmin ? h("span", { class: "only-admin" }, t("acc.admin")) : null,
         exp ? h("span", { class: "acc-exp" }, t("acc.expires", { date: thaiDate(exp) })) : null,
       ),
-      h("button", { class: "menu-opt check-opt", type: "button", dataset: { key: "acc-renew" }, onClick: () => { setUi({ menu: "" }); navigate("renew"); } }, t("acc.renew")),
+      hasAppSession() ? null : h("button", { class: "menu-opt check-opt", type: "button", dataset: { key: "acc-renew" }, onClick: () => { setUi({ menu: "" }); navigate("renew"); } }, t("acc.renew")),
       h("button", {
         class: "menu-opt check-opt danger", type: "button", dataset: { key: "acc-logout" },
         onClick: async () => {
