@@ -146,3 +146,15 @@
   .up-right, .up-section { gap: 10px; }
   .up-foot { padding: 10px 24px; }
 }
+
+/* ข้อมูลการเจน (ไม่บังคับ): พับเก็บไว้ใต้คำอธิบาย */
+.up-gen { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.up-gen-btn { background: none; border: 0; border-radius: var(--r-sm); cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; text-align: left; font-size: var(--fs-small); color: var(--ink); }
+.up-gen-btn > span:first-child { flex: 1 1 auto; }
+.up-gen-btn:hover b { color: var(--accent); }
+.up-gen-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.up-gen-btn .chev { transition: transform 0.15s; }
+.up-gen-btn .chev.up { transform: rotate(180deg); }
+.up-gen-filled { font-size: var(--fs-tiny); padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.up-gen-body { display: flex; flex-direction: column; gap: 10px; }
+.up-gen-body textarea { min-height: 72px; }

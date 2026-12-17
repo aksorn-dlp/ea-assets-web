@@ -1,6 +1,7 @@
 // ส่วน "ข้อมูลการเจน" ในแผงรายละเอียด (พับ/กางได้ แบบเดียวกับ "ข้อมูลไฟล์และประวัติ")
 // มาจากช่อง generation ใน .meta.json ที่สกิลทำคลิปกรอกตอนเก็บเข้าคลัง
 // ชิ้นที่ไม่มี generation → ไม่แสดงส่วนนี้ · ช่องที่เป็น null → "ไม่มีข้อมูล"
+// ไฟล์ที่ทีมเพิ่มเองบนเว็บ (source = team-upload) กรอกแค่ เครื่องมือ โมเดล prompt → ซ่อนแถวที่ว่าง
 
 import { h, icon, swapLabel } from "../dom.js";
 import { state, t, copyText, setUi, navigate, assets } from "../store.js";
@@ -37,6 +38,8 @@ export function genInfo(a) {
   const refs = Array.isArray(g.refs) ? g.refs : [];
   const copied = state.ui.copied === "gen-prompt";
   const summary = [g.tool, g.model].filter(has).join(" · ") || t("g.none");
+  const compact = a.source === "team-upload";
+  const opt = (v, r) => (compact && !has(v) ? null : r); // แถวที่ซ่อนได้เมื่อว่าง (เฉพาะไฟล์ที่ทีมกรอกเอง)
 
   return h("div", { class: "d-info g-info" },
     h("button", {
@@ -60,15 +63,15 @@ export function genInfo(a) {
         h("div", { class: "g-prompt-head" }, h("span", { class: "d-k" }, t("g.negative"))),
         h("p", { class: "g-prompt-text" }, String(g.negativePrompt)),
       ) : null,
-      row(t("g.refs"), refs.length ? h("ul", { class: "g-refs" }, refs.map(refItem)) : t("g.none")),
-      row(t("g.aspect"), val(s.aspect)),
-      row(t("g.resolution"), val(s.resolution)),
-      row(t("g.seed"), val(s.seed)),
-      row(t("g.creationId"), h("span", { translate: "no", class: "g-mono" }, val(s.creationId))),
-      row(t("g.style"), val(g.style)),
-      row(t("g.credits"), val(g.credits)),
-      row(t("g.attempts"), val(g.attempts)),
-      row(t("g.date"), val(g.generatedAt)),
+      opt(refs.length ? 1 : null, row(t("g.refs"), refs.length ? h("ul", { class: "g-refs" }, refs.map(refItem)) : t("g.none"))),
+      opt(s.aspect, row(t("g.aspect"), val(s.aspect))),
+      opt(s.resolution, row(t("g.resolution"), val(s.resolution))),
+      opt(s.seed, row(t("g.seed"), val(s.seed))),
+      opt(s.creationId, row(t("g.creationId"), h("span", { translate: "no", class: "g-mono" }, val(s.creationId)))),
+      opt(g.style, row(t("g.style"), val(g.style))),
+      opt(g.credits, row(t("g.credits"), val(g.credits))),
+      opt(g.attempts, row(t("g.attempts"), val(g.attempts))),
+      opt(g.generatedAt, row(t("g.date"), val(g.generatedAt))),
     ) : null,
   );
 }

@@ -12,6 +12,7 @@ import { thumb } from "./thumb.js";
 import { tagPicker } from "./tag-picker.js";
 import { charPicker } from "./char-picker.js";
 import { gradeText } from "./card.js";
+import { genFresh, genHasInput, genMeta, genBox } from "./upload-gen.js";
 
 const MAX = 25 * 1024 * 1024;
 const MAX_SOURCE = 50 * 1024 * 1024;
@@ -48,6 +49,7 @@ function fresh(request) {
     request: request || null,
     srcMode: "", srcFile: null, srcLink: "",
     sending: false, done: null,
+    ...genFresh(),
   };
 }
 
@@ -66,7 +68,7 @@ export function openUpload(request) {
 // มีข้อมูลที่พิมพ์/เลือกไว้แล้วไหม (ไม่นับคำอธิบายที่เติมให้เองจากคำขอของ Claude)
 function hasInput() {
   const prefill = U.request ? t("up.reqFor", { what: U.request.what }) : "";
-  return !!(U.file || U.name.trim() || U.tags.length || U.chars.length || U.grades.length || (U.desc.trim() && U.desc !== prefill) || U.srcFile || U.srcLink.trim());
+  return !!(U.file || U.name.trim() || U.tags.length || U.chars.length || U.grades.length || (U.desc.trim() && U.desc !== prefill) || U.srcFile || U.srcLink.trim() || genHasInput(U));
 }
 
 // เมนูแท็กเปิดอยู่: Esc ปิดเมนูก่อน แล้วโฟกัสกลับที่ปุ่ม "+ เลือก" (คืนค่า true = ปิดเมนูแล้ว)
@@ -183,14 +185,16 @@ async function submit() {
   const sourceFile = U.srcMode === "file" && U.srcFile ? file.replace(/\.[^.]+$/, "") + ".source." + ext(U.srcFile.name) : null;
   const sourceLink = U.srcMode === "link" && U.srcLink.trim() ? U.srcLink.trim() : null;
   const by = state.login || t("up.noKeyName");
+  const gen = genMeta(U); // ข้อมูลการเจนที่กรอกเอง (ไม่กรอก = null)
 
   // ไฟล์ meta (ข้อมูลประกอบ) ข้างไฟล์จริง
   const meta = {
     code, name: U.name.trim(), usage: U.desc.trim() || null, tags: U.tags.slice(), characters: charFieldOf(U.sub) ? U.chars.slice() : [], character: (charFieldOf(U.sub) && U.chars[0]) || null, mood: null, word: null,
-    orientation: orientation(), loop: false, source: "team-upload", prompt: null, createdForClip: null, uploadedBy: by,
+    orientation: orientation(), loop: false, source: "team-upload", prompt: gen.prompt, createdForClip: null, uploadedBy: by,
     transparent: U.info?.transparent ?? null, duration: U.info?.duration ?? null,
     dimensions: U.info?.width ? U.info.width + "x" + U.info.height : null, role: null, grades: U.grades.slice(),
     motion: isImage ? (frames || U.info?.ext === "gif" ? "animated" : "static") : null, frames, sourceFile, sourceLink,
+    ...(gen.generation ? { generation: gen.generation } : {}),
   };
   const asset = {
     ...meta, id: path, kind: s.kind, sub: U.sub, path, file, bytes: U.file.size,
@@ -374,6 +378,10 @@ function rightColumn() {
     h("div", { class: "up-section" },
       stepHead(3, h("label", { for: "up-desc" }, t("up.step3")), h("span", { class: "pill-gold" }, t("up.descNote"))),
       h("textarea", { id: "up-desc", name: "description", rows: 2, placeholder: t("up.descPh"), dataset: { key: "up-desc" }, onInput: (e) => { U.desc = e.target.value; } }, U.desc),
+      genBox(U, () => {
+        set({ genOpen: !U.genOpen });
+        if (U.genOpen) document.getElementById("up-gen-body")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); // กางแล้วเลื่อนให้เห็นช่องที่เพิ่งเปิด
+      }),
     ),
   );
 }
@@ -412,7 +420,7 @@ export function uploadDialog() {
   const needOri = U.info?.width && NEED_ORI.includes(U.sub) && !orientation();
 
   const body = U.done ? doneView() : [
-    h("div", { class: "up-body" },
+    h("div", { class: "up-body", dataset: { scroll: "upload" } }, // จำตำแหน่งเลื่อนไว้ กดปุ่มแล้วหน้าต่างไม่เด้งกลับขึ้นบน
       h("div", { class: "up-left" },
         stepHead(1, t("up.step1")),
         fileBox(),
