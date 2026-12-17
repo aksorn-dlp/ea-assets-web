@@ -355,6 +355,13 @@
 .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6% 8%; object-fit: contain; display: block; }
 .thumb img.cover { padding: 0; object-fit: cover; }
 .thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* วิดีโอที่มีภาพปก: พื้นเข้มระหว่างรอโหลด + ป้ายเล่นวงกลมตรงกลาง */
+.thumb.video-thumb { background: #101820; }
+.thumb .play-badge {
+  position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%);
+  border-radius: 50%; background: rgba(16, 24, 32, 0.62); color: #FFFFFF; display: flex; align-items: center; justify-content: center;
+}
+.thumb .play-badge svg { position: static; width: 22px; height: 22px; margin-left: 2px; }
 .thumb .font-sample {
   position: absolute;
   inset: 0;

@@ -115,7 +115,7 @@ export function detailPanel(a, { blobUrl } = {}) {
       h("span", { class: "d-kind " + a.kind }, kindLabel(a.kind) + " / " + (sub?.label ?? "")),
       h("button", { class: "d-close", type: "button", "aria-label": t("d.close"), dataset: { key: "d-close" }, onClick: close }, icon("close")),
     ),
-    h("div", { class: "d-stage" + (isVideo ? " video" : "") }, isVideo ? videoEl(a.path, a.transparent, a.code + " " + a.name)
+    h("div", { class: "d-stage" + (isVideo ? " video" : "") }, isVideo ? videoEl(a.path, a.transparent, a.code + " " + a.name, a.thumb)
       : canView(a)
         // กดภาพ = เปิดดูภาพใหญ่กลางจอ
         ? h("button", { class: "d-stage-frame d-zoom", type: "button", "aria-label": t("vw.open", { code: a.code }), dataset: { key: "d-zoom" }, onClick: () => openViewer(a) },

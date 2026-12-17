@@ -1,5 +1,5 @@
 // ภาพตัวอย่างของไฟล์ (สัดส่วน 4:3)
-// มีภาพจริงจากคลังให้ใช้ภาพจริง ไม่มีให้ใช้ภาพแทนตามชนิด: เสียง = ลายคลื่นเสียง วิดีโอ = ปกพร้อมความยาว
+// มีภาพจริงจากคลังให้ใช้ภาพจริง ไม่มีให้ใช้ภาพแทนตามชนิด: เสียง = ลายคลื่นเสียง วิดีโอ = ภาพปกจาก _thumbs/ (ไม่มีก็ใช้ปกแทนพร้อมความยาว)
 // ไฟล์โปร่งใสวางบนลายตาราง เพื่อให้เห็นสีจริงของไฟล์
 
 import { h, svg } from "../dom.js";
@@ -51,6 +51,14 @@ export function thumb(asset, { blobUrl = "", showDuration = false } = {}) {
     io.observe(el);
   } else if (asset.kind === "audio") {
     el.append(svg("0 0 160 120", [{ d: wavePath(asset.wave?.length ? asset.wave : DEFAULT_WAVE), fill: "var(--wave)" }]));
+  } else if (asset.thumb && !asset.transparent) {
+    // วิดีโอที่มีภาพปก (GitHub Action ตัดเฟรมไว้ใน _thumbs/) · พื้นเข้มระหว่างรอโหลด + ป้ายเล่นตรงกลาง ให้รู้ว่าเป็นวิดีโอ
+    el.classList.add("video-thumb");
+    const turl = cachedUrl(asset.thumb);
+    if (turl) el.append(h("img", { src: turl, alt: "", class: "cover", decoding: "async" }));
+    else if (USE_SAMPLE) el.append(h("img", { src: asset.thumb, alt: "", class: "cover", decoding: "async", onError: (e) => e.target.remove() }));
+    else if (io) { el.dataset.path = asset.thumb; el.dataset.cover = "1"; io.observe(el); }
+    el.append(h("span", { class: "play-badge", "aria-hidden": "true" }, svg("0 0 24 24", [{ d: "M9 6.5l9 5.5-9 5.5z", fill: "currentColor" }])));
   } else if ((asset.kind === "video" || ["brand/intro", "brand/outro"].includes(sub)) && !asset.transparent) {
     el.append(svg("0 0 160 120", [
       { tag: "rect", width: 160, height: 120, fill: "#101820" },
