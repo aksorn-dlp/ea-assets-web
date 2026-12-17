@@ -2,6 +2,7 @@
 // ซ้าย: (1) ไฟล์ + รหัสที่จะได้ + ไฟล์แก้ไข · ขวา: (2) หมวดและชื่อ แท็ก ระดับชั้น sprite (3) คำอธิบาย
 // บังคับ: ไฟล์ หมวด ชื่อที่แสดง · ระบบตั้งรหัสให้ · ตรวจชนิด ขนาด และไฟล์ซ้ำก่อนส่ง
 
+import { imageHasAlpha } from "./image-alpha.js";
 import { h, icon } from "../dom.js";
 import { state, t, emit, assets, nextCodeFor, addAssetLocal, navigate, sizeText, loadData, toast } from "../store.js";
 import { uploadAsset } from "../actions.js";
@@ -110,7 +111,8 @@ async function analyze(file) {
       if (info.ext === "png") {
         const head = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
         const ct = head[25];
-        info.transparent = ct === 4 || ct === 6 || new TextDecoder("latin1").decode(head).includes("tRNS");
+        const canAlpha = ct === 4 || ct === 6 || new TextDecoder("latin1").decode(head).includes("tRNS");
+        info.transparent = canAlpha ? imageHasAlpha(img) ?? true : false; // เก็บความโปร่งใสได้ ≠ โปร่งใสจริง ต้องดูพิกเซล
       } else info.transparent = info.ext === "svg" || info.ext === "gif" ? true : false;
     } else if (file.type.startsWith("video/") || file.type.startsWith("audio/") || ["mp4", "webm", "mov", "mp3", "wav"].includes(info.ext)) {
       const el = document.createElement(file.type.startsWith("audio/") || ["mp3", "wav"].includes(info.ext) ? "audio" : "video");
