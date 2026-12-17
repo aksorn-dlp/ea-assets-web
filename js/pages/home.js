@@ -15,7 +15,7 @@ export function homePage({ onAdd }) {
   const now = new Date();
   const range = new Intl.DateTimeFormat("th-TH-u-ca-gregory", { day: "numeric", month: "short" }).formatRange(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6), now);
   const weekTip = t("home.statWeekTip", { range });
-  const recent = all.filter(gradeOk).slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4);
+  const recent = all.filter(gradeOk).slice().sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0, 4);
   const open = (a) => navigate("library", { sel: a.code });
 
   const hero = h("section", { class: "hero" },

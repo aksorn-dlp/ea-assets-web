@@ -24,6 +24,7 @@ import { connectPage } from "./pages/connect.js";
 import { renewPage } from "./pages/renew.js";
 import { keyWarning } from "./components/key-warning.js";
 import { authEnabled } from "./auth.js";
+import { keepAudioOnly } from "./components/media.js";
 import { hasLoginCallback, completeLoginFromUrl } from "./login.js";
 
 const root = document.getElementById("app");
@@ -98,7 +99,11 @@ function bootScreen() {
   return h("main", { class: "boot", id: "content", tabindex: "-1" }, h("span", { class: "boot-msg", role: "status" }, state.text["load.loading"] || "กำลังโหลด…"));
 }
 
+let pendingRender = false;
 function render() {
+  // ดูวิดีโอเต็มจออยู่: เลื่อนการวาดหน้าใหม่ไปหลังออกจากเต็มจอ (ถ้าวาดตอนนี้ วิดีโอจะหลุดจากเต็มจอทันที)
+  if (document.fullscreenElement && root.contains(document.fullscreenElement)) { pendingRender = true; return; }
+  pendingRender = false;
   if (state.error || !state.ready) {
     const key = document.activeElement?.dataset?.key;
     clear(root).append(bootScreen());
@@ -123,6 +128,9 @@ function render() {
   // ยังไม่มีกุญแจ: คนนอกทีมเห็นแค่หน้าเชื่อมต่อ
   let view = state.route.view;
   if (state.needsKey && view !== "connect" && view !== "renew") view = "connect";
+  // เสียงเล่นต่อได้เฉพาะตอนแผงของไฟล์เสียงนั้นยังเปิดอยู่ (ปิดแผง เปลี่ยนไฟล์ เปลี่ยนหน้า = หยุด)
+  const selAsset = view === "library" && state.route.params.sel ? state.catalog?.assets?.find((x) => x.code === state.route.params.sel) : null;
+  keepAudioOnly(selAsset?.kind === "audio" ? selAsset.path : "");
   const page = PAGES[view] || PAGES.home;
   document.title = t(page.title) + " · " + t("site.title");
 
@@ -216,6 +224,8 @@ document.querySelector(".skip-link")?.addEventListener("click", (e) => {
   e.preventDefault();
   document.getElementById("content")?.focus();
 });
+
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && pendingRender) render(); });
 
 window.addEventListener("hashchange", () => {
   if (!location.hash.startsWith("#/")) return; // ไม่ใช่ที่อยู่หน้า (เช่น #content) ไม่ต้องเปลี่ยนหน้า

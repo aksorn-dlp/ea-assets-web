@@ -353,7 +353,8 @@ export function nextCodeFor(prefix) {
   // กันรหัสชน: ถ้ามีรหัสที่สูงกว่าอยู่แล้วในรายการ ให้ใช้เลขถัดไปจากนั้น
   const used = [...(cat?.assets ?? []), ...(cat?.trash ?? [])]
     .filter((a) => a.code.startsWith(prefix + " "))
-    .map((a) => Number(a.code.split(" ")[1]));
+    .map((a) => Number(a.code.split(" ")[1]))
+    .filter(Number.isFinite);
   const n = Math.max(fromCatalog, ...used.map((x) => x + 1));
   return prefix + " " + String(n).padStart(3, "0");
 }

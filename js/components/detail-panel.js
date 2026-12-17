@@ -6,7 +6,7 @@ import { h, icon, swapLabel } from "../dom.js";
 import { state, t, emit, assets, copyText, setUi, navigate, sizeText, durationText, whenText, roleName, saving, memberName, charsOf } from "../store.js";
 import { githubUrl } from "../github.js";
 import { saveDescription } from "../actions.js";
-import { toggleAudio, audioPlaying, videoEl, downloadFile, stopAudio } from "./media.js";
+import { toggleAudio, audioPlaying, videoEl, downloadFile } from "./media.js";
 import { tagPicker } from "./tag-picker.js";
 import { charPicker } from "./char-picker.js";
 import { subInfo, kindLabel, charFieldOf } from "../categories.js";
@@ -87,7 +87,6 @@ export function detailPanel(a, { blobUrl } = {}) {
   const isFolderAsset = a.format === "FOLDER" || a.format === "FRAMES";
   draft = drafts.get(a.code) || null;
   const editing = !!draft;
-  if (!(a.kind === "audio")) stopAudio();
 
   const motionText = a.kind !== "image" ? "" : a.motion === "animated"
     ? (a.frames ? t("d.sprite", { n: a.frames.n, fps: a.frames.fps, w: a.frames.w, h: a.frames.h }) : t("d.gif"))

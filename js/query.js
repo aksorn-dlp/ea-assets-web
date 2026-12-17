@@ -80,7 +80,7 @@ export function libraryList(params) {
   return items.slice().sort((x, y) =>
     sort === "name" ? x.name.localeCompare(y.name, "th")
       : sort === "code" ? x.code.localeCompare(y.code, "en", { numeric: true })
-        : y.updatedAt.localeCompare(x.updatedAt));
+        : (y.updatedAt || "").localeCompare(x.updatedAt || ""));
 }
 
 export function activeFilterCount(params) {

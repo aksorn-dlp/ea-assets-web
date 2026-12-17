@@ -13,7 +13,7 @@ const IMG_EXT = /\.(png|jpe?g|gif|svg|webp)$/i;
 // ไฟล์ที่ดูเป็นภาพใหญ่ได้: ภาพทุกหมวด โลโก้ และหน้าปก ที่เป็นไฟล์ภาพเดี่ยว (ไม่ใช่โฟลเดอร์ชุดเฟรม)
 export const canView = (a) => !!a && (a.kind === "image" || ["brand/logos", "brand/covers"].includes(a.sub)) && IMG_EXT.test(a.path || "");
 
-export const openViewer = (a) => { detach(); setUi({ viewer: a.code }); };
+export const openViewer = (a) => { detach(); failed.delete(a.path); setUi({ viewer: a.code }); };
 const close = () => { detach(); setUi({ viewer: null }); };
 
 const failed = new Set(); // ภาพที่โหลดไม่สำเร็จ (ไม่ลองซ้ำทุกครั้งที่วาดหน้าใหม่)
