@@ -1702,12 +1702,38 @@
       "word": null,
       "orientation": "landscape",
       "loop": false,
-      "source": "team-upload",
-      "prompt": null,
-      "createdForClip": null,
+      "source": "magnific",
+      "prompt": "Flat vector game-show arena stage, purple and gold spotlights from above, empty podium in the center, soft gradient background, no text, no people.\nWide 16:9 composition, clean shapes, bright and friendly for kids.",
+      "createdForClip": "EA ม.1 Unit 3",
       "color": "violet",
       "sha256": null,
-      "wave": null
+      "wave": null,
+      "generation": {
+        "tool": "Magnific",
+        "model": "gpt-2-6",
+        "negativePrompt": "text, logo, watermark, realistic photo",
+        "refs": [
+          {
+            "role": "ลายเส้น",
+            "code": "CHAR 001"
+          },
+          {
+            "role": "องค์ประกอบ",
+            "file": "V1_03.2.svg",
+            "sha256": "1a2b3c4d"
+          }
+        ],
+        "settings": {
+          "aspect": "16:9",
+          "resolution": "2k",
+          "seed": null,
+          "creationId": "cr_8f21c0"
+        },
+        "style": "Flat Vector",
+        "credits": 135,
+        "attempts": 2,
+        "generatedAt": "2026-12-17"
+      }
     },
     {
       "id": "images/illustrations/illus-003-star-reward.svg",

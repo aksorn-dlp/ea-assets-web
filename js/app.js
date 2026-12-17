@@ -14,6 +14,7 @@ import { homePage } from "./pages/home.js";
 import { libraryPage } from "./pages/library.js";
 import { claudePage, rulesDialog } from "./pages/claude.js";
 import { overviewDialog } from "./components/overview-dialog.js";
+import { imageViewer } from "./components/image-viewer.js";
 import { trashPage } from "./pages/trash.js";
 import { adminTagsPage } from "./pages/admin-tags.js";
 import { adminMembersPage } from "./pages/admin-members.js";
@@ -134,6 +135,7 @@ function render() {
     uploadDialog(),
     rulesDialog(),
     overviewDialog(),
+    state.route.view === "library" ? imageViewer() : null,
     confirmDialog(),
     toastBar(),
   );
@@ -180,11 +182,12 @@ function trapFocus(e) {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
-// ปุ่ม Esc: ปิดหน้าต่างยืนยัน → ปิดเมนู → ปิดแผงรายละเอียด
+// ปุ่ม Esc: ปิดหน้าต่างยืนยัน → ปิดภาพใหญ่ → ปิดเมนู → ปิดแผงรายละเอียด
 document.addEventListener("keydown", (e) => {
   if (e.key === "Tab") return trapFocus(e);
   if (e.key !== "Escape") return;
   if (state.ui.confirm) return setUi({ confirm: null });
+  if (state.ui.viewer) return setUi({ viewer: null, viewerZoom: false }); // ปิดภาพใหญ่ก่อน แผงรายละเอียดยังเปิดอยู่
   if (closeUploadMenu()) return;   // เมนูแท็กในหน้าต่างเพิ่มไฟล์เปิดอยู่: ปิดเมนูก่อน ไม่ปิดทั้งหน้าต่าง
   if (uploadOpen()) return closeUpload();
   if (state.ui.rules) return setUi({ rules: false });
@@ -217,6 +220,7 @@ window.addEventListener("hashchange", () => {
   if (!location.hash.startsWith("#/")) return; // ไม่ใช่ที่อยู่หน้า (เช่น #content) ไม่ต้องเปลี่ยนหน้า
   state.route = parseHash();
   state.ui.menu = "";
+  state.ui.viewer = null; // เปลี่ยนหน้าหรือเปลี่ยนไฟล์ที่เลือก: ปิดภาพใหญ่ที่ค้างอยู่
   emit();
 });
 

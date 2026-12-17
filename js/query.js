@@ -3,8 +3,11 @@
 import { assets, gradeOk, memberName, characterList, charsOf } from "./store.js";
 import { catMatches } from "./categories.js";
 
-// ค่าตัวกรองทั้งหมดอยู่ใน URL: #/library?cat=image&char=Lucas&mot=animated
+// ค่าตัวกรองทั้งหมดอยู่ใน URL: #/library?cat=image&char=Lucas,Emma&mot=animated
 export const FILTER_KEYS = ["src", "by", "ori", "mot", "fmt", "char", "transp", "source"];
+
+// ตัวละครเลือกได้หลายตัว เก็บใน URL คั่นด้วยจุลภาค (char=Yuki,Emma) · เห็นไฟล์ที่มีตัวละครใดตัวหนึ่งที่เลือก
+export const charsParam = (p) => (p.char || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 // ตัวกรองไหนใช้กับหมวดไหนได้ (ตัวที่ซ่อนจะไม่ถูกใช้กรอง)
 export function visibleFilters(cat, charNames) {
@@ -56,6 +59,7 @@ export function baseList(params) {
   const charNames = charNamesFor(params.cat).map(([n]) => n);
   const vis = visibleFilters(params.cat, charNames);
   const p = params;
+  const pickedChars = charsParam(p);
   return assets().filter((a) =>
     gradeOk(a)
     && matchesQuery(a, p.q)
@@ -64,7 +68,7 @@ export function baseList(params) {
     && (!vis.ori || !p.ori || a.orientation === p.ori)
     && (!vis.mot || !p.mot || a.motion === p.mot)
     && (!vis.fmt || !p.fmt || formatKey(a) === p.fmt)
-    && (!vis.char || !p.char || charsOf(a).includes(p.char))
+    && (!vis.char || !pickedChars.length || charsOf(a).some((c) => pickedChars.includes(c)))
     && (!vis.transp || !p.transp || a.transparent)
     && (!p.source || !!(a.sourceFile || a.sourceLink)),
   );

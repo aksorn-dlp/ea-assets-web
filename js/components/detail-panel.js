@@ -1,6 +1,6 @@
 // แผงรายละเอียดด้านขวาในหน้าคลังสื่อ
 // รหัสตัวใหญ่ 30px + ปุ่มหลัก "คัดลอกรหัส" → ชื่อและ path → กล่องประโยคสำหรับแชต → คำอธิบายและแท็ก
-// → ไฟล์แก้ไข → ไฟล์อื่นของตัวละคร → ดาวน์โหลด / เปิดใน GitHub / คัดลอกที่อยู่ → ข้อมูลไฟล์ → ลบ
+// → ไฟล์แก้ไข → ไฟล์อื่นของตัวละคร → ดาวน์โหลด / เปิดใน GitHub / คัดลอกที่อยู่ → ข้อมูลการเจน → ข้อมูลไฟล์ → ลบ
 
 import { h, icon, swapLabel } from "../dom.js";
 import { state, t, emit, assets, copyText, setUi, navigate, sizeText, durationText, whenText, roleName, saving, memberName, charsOf } from "../store.js";
@@ -13,6 +13,8 @@ import { subInfo, kindLabel, charFieldOf } from "../categories.js";
 import { thumb } from "./thumb.js";
 import { gradeText } from "./card.js";
 import { askTrash } from "./confirm.js";
+import { genInfo } from "./gen-info.js";
+import { canView, openViewer } from "./image-viewer.js";
 
 // ค่าที่กำลังแก้ในกล่อง "แก้คำอธิบาย" แยกตามรหัสไฟล์ (กดไปดูไฟล์อื่นแล้วกลับมา สิ่งที่พิมพ์ค้างไว้ยังอยู่ ไม่หายเงียบ ๆ)
 const drafts = new Map();
@@ -113,7 +115,12 @@ export function detailPanel(a, { blobUrl } = {}) {
       h("span", { class: "d-kind " + a.kind }, kindLabel(a.kind) + " / " + (sub?.label ?? "")),
       h("button", { class: "d-close", type: "button", "aria-label": t("d.close"), dataset: { key: "d-close" }, onClick: close }, icon("close")),
     ),
-    h("div", { class: "d-stage" + (isVideo ? " video" : "") }, isVideo ? videoEl(a.path, a.transparent, a.code + " " + a.name) : h("div", { class: "d-stage-frame" }, thumb(a, { blobUrl }))),
+    h("div", { class: "d-stage" + (isVideo ? " video" : "") }, isVideo ? videoEl(a.path, a.transparent, a.code + " " + a.name)
+      : canView(a)
+        // กดภาพ = เปิดดูภาพใหญ่กลางจอ
+        ? h("button", { class: "d-stage-frame d-zoom", type: "button", "aria-label": t("vw.open", { code: a.code }), dataset: { key: "d-zoom" }, onClick: () => openViewer(a) },
+            thumb(a, { blobUrl }), h("span", { class: "d-zoom-tag", "aria-hidden": "true" }, icon("expand"), t("vw.openShort")))
+        : h("div", { class: "d-stage-frame" }, thumb(a, { blobUrl }))),
     a.kind === "audio" ? h("div", { class: "d-player" },
       h("button", { class: "d-play" + (audioPlaying(a.path) ? " playing" : ""), type: "button", "aria-label": audioPlaying(a.path) ? t("d.pause") : t("d.play"), dataset: { key: "d-play" }, onClick: () => toggleAudio(a.path) }, icon("play"), icon("pause")),
       h("div", { class: "d-track" }, h("div", { class: "d-progress" })),
@@ -176,6 +183,7 @@ export function detailPanel(a, { blobUrl } = {}) {
       h("a", { class: "d-action", href: githubUrl(a.path), target: "_blank", rel: "noopener noreferrer" }, icon("external"), t("d.openGithub")),
       h("button", { class: "d-action", type: "button", dataset: { key: "d-path" }, onClick: () => copyText("path", a.path, "d-path") }, icon(copiedPath ? "check" : "copy"), swapLabel([t("d.copyPath"), t("copy.done")], copiedPath ? 1 : 0)),
     ),
+    genInfo(a),
     h("div", { class: "d-info" },
       h("button", {
         class: "d-info-btn",

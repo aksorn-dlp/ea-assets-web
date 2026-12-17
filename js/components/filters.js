@@ -4,7 +4,7 @@
 
 import { h, icon } from "../dom.js";
 import { state, t, setUi, setPref, navigate, memberName, uploaders } from "../store.js";
-import { visibleFilters, charNamesFor, activeFilterCount, FILTER_KEYS } from "../query.js";
+import { visibleFilters, charNamesFor, activeFilterCount, FILTER_KEYS, charsParam } from "../query.js";
 
 // ตัวกรองไหนเป็นของปุ่มไหน (เลือกแล้วโฟกัสกลับที่ปุ่มนั้น คนใช้คีย์บอร์ดจะไม่หลงตำแหน่ง)
 const OWNER_OF = { transp: "oth", source: "oth" };
@@ -63,6 +63,27 @@ function radio(key, value, label, count) {
   );
 }
 
+// ตัวละคร: เลือกได้หลายตัว (ติ๊กเพิ่ม/เอาออก) เมนูยังเปิดอยู่ให้เลือกตัวต่อไปได้เลย
+function charOption(name, count, picked) {
+  const on = picked.includes(name);
+  return h("button", {
+    class: "menu-opt check-opt",
+    type: "button",
+    "aria-pressed": on ? "true" : "false",
+    dataset: { key: "o-char-" + name },
+    onClick: () => {
+      const next = on ? picked.filter((n) => n !== name) : [...picked, name];
+      const params = { ...state.route.params, char: next.join(",") };
+      delete params.sel;
+      navigate("library", params, { replace: true }); // state.ui.menu ยังเป็น "char" เมนูจึงไม่ปิด
+    },
+  },
+    h("span", { class: "box" + (on ? " on" : "") }, on ? icon("check") : null),
+    h("span", { class: "opt-label" }, name),
+    h("span", { class: "opt-count" }, String(count)),
+  );
+}
+
 function checkbox(key, label) {
   const on = !!state.route.params[key];
   return h("button", {
@@ -77,6 +98,7 @@ function checkbox(key, label) {
 export function filterRow() {
   const p = state.route.params;
   const chars = charNamesFor(p.cat);
+  const picked = charsParam(p);
   const vis = visibleFilters(p.cat, chars.map(([n]) => n));
   const motFmts = p.mot === "static" ? ["png", "jpg", "svg"] : p.mot === "animated" ? ["gif", "sprite"] : ["png", "jpg", "svg", "gif", "sprite"];
   const FMT = { png: "PNG", jpg: "JPG", svg: "SVG", gif: "GIF", sprite: "Sprite sheet" };
@@ -85,7 +107,13 @@ export function filterRow() {
   const hasExtra = activeFilterCount(p) > 0;
 
   const buttons = [
-    vis.char && filterButton("char", t("f.char"), p.char || "", chars.map(([n, c]) => radio("char", n, n, c)), { char: "" }),
+    vis.char && filterButton("char", t("f.char"), picked.length > 2 ? t("f.charN", { first: picked[0], n: picked.length - 1 }) : picked.join(", "),
+      [
+        h("span", { class: "menu-note" }, t("f.charMulti")),
+        chars.map(([n, c]) => charOption(n, c, picked)),
+        // ตัวที่เลือกไว้แต่ไม่มีไฟล์ในหมวดนี้ ยังแสดงให้เอาออกได้
+        picked.filter((n) => !chars.some(([x]) => x === n)).map((n) => charOption(n, 0, picked)),
+      ], { char: "" }),
     vis.mot && filterButton("mot", t("f.mot"), p.mot ? t("f." + p.mot) : "", ["static", "animated"].map((v) => radio("mot", v, t("f." + v))), { mot: "" }),
     vis.fmt && filterButton("fmt", t("f.fmt"), p.fmt ? FMT[p.fmt] : "", motFmts.map((v) => radio("fmt", v, FMT[v])), { fmt: "" }),
     vis.ori && filterButton("ori", t("f.ori"), p.ori ? t("f.oriShort." + p.ori) : "", ["landscape", "portrait"].map((v) => radio("ori", v, t("f." + v))), { ori: "" }),

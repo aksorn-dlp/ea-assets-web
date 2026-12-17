@@ -1,0 +1,30 @@
+/* หน้าต่างดูภาพใหญ่กลางจอ (js/components/image-viewer.js) */
+.vw-overlay { padding: 20px; background: rgba(16, 24, 32, 0.82); }
+.viewer {
+  width: min(1280px, 100%); height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px;
+  border-radius: var(--r-dialog); background: var(--surface); color: var(--ink); border: 1px solid var(--border); box-shadow: var(--dialog-shadow);
+}
+.vw-head { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
+.vw-title { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.vw-title b { font-family: var(--mono); font-size: 20px; font-weight: 500; white-space: nowrap; }
+.vw-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); color: var(--ink-2); }
+
+.vw-stage {
+  flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border-radius: var(--r-menu); background: var(--surface-2); overscroll-behavior: contain;
+}
+.vw-stage.checker { background: repeating-conic-gradient(var(--check-a) 0% 25%, var(--check-b) 0% 50%) 50% / 20px 20px; }
+.vw-img-btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 12px; border: 0; background: none; cursor: zoom-in; }
+.vw-img-btn img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+/* ขนาดจริง: ภาพไม่ถูกย่อ เลื่อนดูส่วนอื่นได้ */
+.vw-stage.zoom { display: block; overflow: auto; }
+.vw-stage.zoom .vw-img-btn { width: max-content; height: max-content; min-width: 100%; min-height: 100%; cursor: zoom-out; }
+.vw-stage.zoom .vw-img-btn img { max-width: none; max-height: none; }
+.vw-msg { font-size: var(--fs-body); color: var(--ink-2); }
+.vw-hint { flex: 0 0 auto; text-align: center; font-size: var(--fs-meta); color: var(--ink-2); min-height: 1.4em; }
+
+@media (max-width: 767px) {
+  .vw-overlay { padding: 0; }
+  .viewer { border-radius: 0; padding: 10px; }
+  .vw-title span { display: none; }
+}
