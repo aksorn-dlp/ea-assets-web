@@ -51,6 +51,7 @@ export const ICONS = {
   play: { d: "M8 5l11 7-11 7z" },
   pause: { d: "M7 5h4v14H7zM13 5h4v14h-4z" },
   close: { stroke: 2.6, d: "M6 6l12 12M18 6L6 18" },
+  reset: { stroke: 2.2, d: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 3.5v3.7h3.7" },
   expand: { stroke: 2.2, d: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" },
   check: { stroke: 3, d: "M5 12.5l4.5 4.5L19 7.5" },
   copy: { stroke: 2, d: "M9 9h10v11H9zM5 15V4h10" },

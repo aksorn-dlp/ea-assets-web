@@ -110,7 +110,8 @@ function render() {
   const active = document.activeElement;
   const focusKey = active?.dataset?.key;
   // ช่องพิมพ์ที่กำลังพิมพ์อยู่ (input และ textarea): จำตำแหน่งเคอร์เซอร์และตำแหน่งเลื่อน
-  const typing = (active?.tagName === "INPUT" && active.type !== "checkbox") || active?.tagName === "TEXTAREA";
+  // (ช่องเลือกค่าอย่างแถบเลื่อน range และ checkbox ไม่มีเคอร์เซอร์ จึงไม่นับ)
+  const typing = (active?.tagName === "INPUT" && ["text", "search", "url", "email", "tel", "password"].includes(active.type)) || active?.tagName === "TEXTAREA";
   const caret = typing ? [active.selectionStart, active.selectionEnd, active.scrollTop] : null;
   const hadDialog = !!root.querySelector(".overlay");
   const scrolls = {};

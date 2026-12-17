@@ -1,12 +1,12 @@
 // หน้าต่างดูภาพใหญ่กลางจอ: กดภาพในแผงรายละเอียดเพื่อเปิด
-// ซูมอิสระ 5%–1000% (ลูกกลิ้งเมาส์ / ทัชแพด / แถบซูม / ปุ่ม − +) ลากเพื่อเลื่อน · การซูมอยู่ใน zoom-pan.js
+// ซูมอิสระ 5%–1000% (ลูกกลิ้งเมาส์ / ทัชแพด / แถบซูม · กดตัวเลข % = 100% · ไอคอนรีเซ็ต = พอดีจอ) ลากเพื่อเลื่อน · การซูมอยู่ใน zoom-pan.js
 // ปิดด้วย ✕ / Esc / กดพื้นหลัง · ภาพจริงโหลดจากคลัง (ใช้ที่อยู่ภาพที่โหลดไว้แล้วถ้ามี) · ไฟล์โปร่งใสวางบนลายตาราง
 
 import { h, icon, swapLabel } from "../dom.js";
 import { state, t, setUi, assets, emit, copyText } from "../store.js";
 import { fileUrl, cachedUrl } from "../github.js";
 import { USE_SAMPLE } from "../config.js";
-import { attach, detach, zoomTo, zoomBy, fit, actualSize, currentScale, MIN_SCALE, MAX_SCALE } from "./zoom-pan.js";
+import { attach, detach, zoomTo, fit, actualSize, currentScale, MIN_SCALE, MAX_SCALE } from "./zoom-pan.js";
 
 const IMG_EXT = /\.(png|jpe?g|gif|svg|webp)$/i;
 
@@ -37,13 +37,13 @@ export function imageViewer() {
   const copied = state.ui.copied === "vw-code";
 
   const img = url ? h("img", { src: url, alt: a.code + " " + a.name, draggable: "false", decoding: "async", onError: () => { failed.add(a.path); emit(); } }) : null;
-  const pct = h("output", { class: "vw-pct", "aria-live": "off" }, Math.round(currentScale() * 100) + "%");
+  // ตัวเลข % บอกระดับซูมตอนนี้ และกดได้: กลับเป็นขนาดจริง 100%
+  const pct = h("button", { class: "vw-pct", type: "button", title: t("vw.toActual"), "aria-label": t("vw.toActual"), dataset: { key: "vw-100" }, onClick: actualSize }, Math.round(currentScale() * 100) + "%");
   const slider = h("input", {
     class: "vw-slider", type: "range", min: "0", max: "1000", step: "1", value: String(toSlider(currentScale())),
     "aria-label": t("vw.zoomLevel"), dataset: { key: "vw-slider" },
     onInput: (e) => zoomTo(fromSlider(+e.target.value)),
   });
-  const tool = (key, label, content, onClick) => h("button", { class: "vw-tool", type: "button", "aria-label": label, title: label, dataset: { key } , onClick }, content);
 
   const stage = h("div", { class: "vw-stage" + (a.transparent ? " checker" : ""), "aria-label": t("vw.stage") },
     img || h("span", { class: "vw-msg", role: "status" }, USE_SAMPLE || failed.has(a.path) ? t("vw.failed") : t("vw.loading")));
@@ -55,12 +55,10 @@ export function imageViewer() {
         h("span", null, a.name + (a.dimensions ? " · " + a.dimensions.replace("x", " × ") + " px" : "")),
       ),
       img ? h("div", { class: "vw-zoombar", role: "group", "aria-label": t("vw.zoomGroup") },
-        tool("vw-out", t("vw.zoomOut"), "−", () => zoomBy(0.8)),
         slider,
-        tool("vw-in", t("vw.zoomIn"), "+", () => zoomBy(1.25)),
         pct,
-        h("button", { class: "btn-small", type: "button", dataset: { key: "vw-fit" }, onClick: fit }, t("vw.fitShort")),
-        h("button", { class: "btn-small", type: "button", dataset: { key: "vw-100" }, onClick: actualSize }, "100%"),
+        // ปุ่มไอคอนรีเซ็ต = กลับเป็นพอดีจอ เหมือนตอนเพิ่งเปิดภาพ
+        h("button", { class: "vw-reset", type: "button", title: t("vw.reset"), "aria-label": t("vw.reset"), dataset: { key: "vw-fit" }, onClick: fit }, icon("reset")),
       ) : null,
       h("button", { class: "btn-small", type: "button", dataset: { key: "vw-copy" }, onClick: () => copyText("vw-code", a.code) },
         icon(copied ? "check" : "copy"), swapLabel([t("d.copyCode"), t("copy.done")], copied ? 1 : 0)),

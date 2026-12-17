@@ -14,8 +14,11 @@ let pinch = null;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export const currentScale = () => v.scale;
 
+// ขนาดกรอบภาพ: ใช้ clientWidth/Height ไม่ใช้ getBoundingClientRect เพราะตอนเปิดหน้าต่างมีภาพเคลื่อนไหวย่อ/ขยาย ค่าจะเพี้ยน
+const box = () => ({ width: refs.stage.clientWidth, height: refs.stage.clientHeight });
+
 function fitScale() {
-  const r = refs.stage.getBoundingClientRect();
+  const r = box();
   if (!v.nw || !r.width) return 1;
   return Math.min((r.width - 24) / v.nw, (r.height - 24) / v.nh, 1); // ภาพเล็กไม่ขยายเกิน 100% ตอนพอดีจอ
 }
@@ -30,7 +33,7 @@ function apply() {
 // ซูมไปที่ค่า s โดยให้จุด (cx, cy) บนจอ (พิกัดใน stage) อยู่ที่เดิม
 export function zoomTo(s, cx, cy) {
   if (!refs || !v.nw) return;
-  const r = refs.stage.getBoundingClientRect();
+  const r = box();
   if (cx === undefined) { cx = r.width / 2; cy = r.height / 2; }
   const ns = clamp(s, MIN_SCALE, MAX_SCALE);
   v.x = cx - (cx - v.x) * (ns / v.scale);
@@ -42,7 +45,7 @@ export function zoomTo(s, cx, cy) {
 
 export function fit() {
   if (!refs || !v.nw) return;
-  const r = refs.stage.getBoundingClientRect();
+  const r = box();
   v.scale = fitScale();
   v.x = (r.width - v.nw * v.scale) / 2;
   v.y = (r.height - v.nh * v.scale) / 2;
