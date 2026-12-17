@@ -187,7 +187,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Tab") return trapFocus(e);
   if (e.key !== "Escape") return;
   if (state.ui.confirm) return setUi({ confirm: null });
-  if (state.ui.viewer) return setUi({ viewer: null, viewerZoom: false }); // ปิดภาพใหญ่ก่อน แผงรายละเอียดยังเปิดอยู่
+  if (state.ui.viewer) return setUi({ viewer: null }); // ปิดภาพใหญ่ก่อน แผงรายละเอียดยังเปิดอยู่
   if (closeUploadMenu()) return;   // เมนูแท็กในหน้าต่างเพิ่มไฟล์เปิดอยู่: ปิดเมนูก่อน ไม่ปิดทั้งหน้าต่าง
   if (uploadOpen()) return closeUpload();
   if (state.ui.rules) return setUi({ rules: false });

@@ -23,7 +23,7 @@ export const state = {
   loading: false,
   route: { view: "home", params: {} },
   prefs: { side: true, theme: "", size: "m", cap: true, grade: "all", sort: "new", layout: "grid" },
-  ui: { menu: "", syncing: false, copied: "", toast: null, confirm: null, infoOpen: false, genOpen: false, viewer: null, viewerZoom: false },
+  ui: { menu: "", syncing: false, copied: "", toast: null, confirm: null, infoOpen: false, genOpen: false, viewer: null },
 };
 
 // ---------- ประกาศให้โปรแกรมอ่านหน้าจอ ----------
