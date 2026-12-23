@@ -45,6 +45,8 @@
   --check-a: #E4E4E8;
   --check-b: #F7F7F9;
   --wave: #C68800;
+  --wave-sfx: #0E8A80;
+  --wave-voice: #C93A78;
   --cat-std: #C68800;
   --cat-audio: #C68800;
   --cat-video: #4A1F8C;
@@ -122,6 +124,8 @@
     --check-a: #232631;
     --check-b: #191B22;
     --wave: #FFB81C;
+    --wave-sfx: #4FD1C5;
+    --wave-voice: #FF8FB8;
     --cat-audio: #FFB81C;
     --cat-video: #C6AEF5;
     --brand-tile-bg: #F5F5F7;
@@ -161,6 +165,8 @@
   --check-a: #232631;
   --check-b: #191B22;
   --wave: #FFB81C;
+  --wave-sfx: #4FD1C5;
+  --wave-voice: #FF8FB8;
   --cat-audio: #FFB81C;
   --cat-video: #C6AEF5;
   --brand-tile-bg: #F5F5F7;

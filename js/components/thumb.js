@@ -1,11 +1,12 @@
 // ภาพตัวอย่างของไฟล์ (สัดส่วน 4:3)
-// มีภาพจริงจากคลังให้ใช้ภาพจริง ไม่มีให้ใช้ภาพแทนตามชนิด: เสียง = ลายคลื่นเสียง วิดีโอ = ภาพปกจาก _thumbs/ (ไม่มีก็ใช้ปกแทนพร้อมความยาว)
+// มีภาพจริงจากคลังให้ใช้ภาพจริง ไม่มีให้ใช้ภาพแทนตามชนิด: เสียง = รูปตามหมวด (audio-art.js) วิดีโอ = ภาพปกจาก _thumbs/ (ไม่มีก็ใช้ปกแทนพร้อมความยาว)
 // ไฟล์โปร่งใสวางบนลายตาราง เพื่อให้เห็นสีจริงของไฟล์
 
 import { h, svg } from "../dom.js";
 import { durationText } from "../store.js";
 import { USE_SAMPLE } from "../config.js";
 import { fileUrl, cachedUrl } from "../github.js";
+import { audioArt } from "./audio-art.js";
 
 // โหลดภาพจริงเฉพาะการ์ดที่เลื่อนมาเห็นบนจอ (IntersectionObserver) โหลดแล้วเก็บไว้ ไม่โหลดซ้ำ
 const IMG_EXT = /\.(png|jpe?g|gif|svg|webp)$/i;
@@ -21,17 +22,6 @@ const io = "IntersectionObserver" in window ? new IntersectionObserver((entries)
     }).catch(() => e.target.classList.add("load-failed"));
   }
 }, { rootMargin: "200px" }) : null;
-
-const DEFAULT_WAVE = [22, 40, 64, 48, 30, 56, 82, 70, 44, 28, 36, 60, 88, 74, 52, 34, 24, 46, 68, 58, 38, 26, 42, 30];
-
-function wavePath(wave) {
-  const n = wave.length, x0 = 22, step = (160 - x0 * 2) / n, bw = Math.max(2, step * 0.55), r = bw / 2;
-  return wave.map((v, i) => {
-    const hh = Math.max(4, (120 * v / 100) * 0.62);
-    const x = x0 + i * step, y = 60 - hh / 2, mid = Math.max(0, hh - bw);
-    return `M${(x + r).toFixed(1)} ${y.toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${r.toFixed(1)} ${r.toFixed(1)}v${mid.toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(-bw).toFixed(1)} 0v${(-mid).toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${r.toFixed(1)} ${(-r).toFixed(1)}z`;
-  }).join("");
-}
 
 // blobUrl: ที่อยู่ภาพจริงที่โหลดแล้ว (ขั้นที่ 3) · showDuration: แสดงป้ายความยาวมุมขวาล่าง
 export function thumb(asset, { blobUrl = "", showDuration = false } = {}) {
@@ -54,7 +44,7 @@ export function thumb(asset, { blobUrl = "", showDuration = false } = {}) {
     el.dataset.cover = cover ? "1" : "0";
     io.observe(el);
   } else if (asset.kind === "audio") {
-    el.append(svg("0 0 160 120", [{ d: wavePath(asset.wave?.length ? asset.wave : DEFAULT_WAVE), fill: "var(--wave)" }]));
+    el.append(audioArt(sub));
   } else if (asset.thumb && !asset.transparent) {
     // วิดีโอที่มีภาพปก (GitHub Action ตัดเฟรมไว้ใน _thumbs/) · พื้นเข้มระหว่างรอโหลด + ป้ายเล่นตรงกลาง ให้รู้ว่าเป็นวิดีโอ
     el.classList.add("video-thumb");
