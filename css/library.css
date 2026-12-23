@@ -182,8 +182,18 @@
 .d-stage { flex: 0 0 auto; display: flex; justify-content: center; padding: 18px 0; border-radius: var(--r-menu); background: var(--surface-2); }
 .d-stage-frame { width: 236px; border-radius: var(--r-sm); overflow: hidden; box-shadow: 0 1px 2px rgba(16, 24, 32, 0.08), 0 6px 16px rgba(16, 24, 32, 0.10); }
 .d-player { display: flex; align-items: center; gap: 12px; }
-.d-play { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 0; border-bottom: 4px solid var(--accent-edge); background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; }
-.d-play .icon { width: 15px; height: 15px; }
+/* ปุ่มเล่น/หยุด: หยุดอยู่ = พื้นจาง ขอบม่วง · กำลังเล่น = พื้นม่วงเข้ม มีวงกระเพื่อม */
+.d-play { flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); display: flex; align-items: center; justify-content: center; transition: background-color 0.15s, color 0.15s; }
+.d-play.playing { background: var(--accent); color: var(--accent-ink); animation: d-play-pulse 1.6s ease-out infinite; }
+.d-play .icon { width: 20px; height: 20px; }
+@keyframes d-play-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  80%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+/* แถบเวลาไปทางเดียวกับปุ่ม: หยุดอยู่ = สีจาง · กำลังเล่น = สีเต็ม */
+.d-play:not(.playing) ~ .d-track .d-progress { background: color-mix(in srgb, var(--accent) 45%, var(--surface)); }
+.d-play:not(.playing) ~ .d-track .d-progress::after { background: color-mix(in srgb, var(--accent) 45%, var(--surface)); }
+.d-play.playing ~ .d-time { color: var(--accent-text); font-weight: 600; }
 /* แถบเวลา: เส้นหนา 4px แต่พื้นที่กดสูง 28px กดและลากง่าย */
 .d-track { flex: 1 1 auto; position: relative; display: flex; align-items: center; height: 28px; border-radius: 4px; cursor: pointer; touch-action: none; }
 .d-track::before { content: ""; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--surface-2); }
