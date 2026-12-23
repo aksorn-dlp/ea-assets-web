@@ -2,7 +2,7 @@
 // หน้า: #/home  #/library  #/claude  #/trash  #/admin-tags  #/admin-std  #/admin-chars  #/admin-members  #/connect  #/renew
 
 import { h, clear } from "./dom.js";
-import { state, t, load, loadData, subscribe, emit, setUi, parseHash, applyTheme, navigate } from "./store.js";
+import { state, t, load, loadData, subscribe, emit, setUi, parseHash, applyTheme, navigate, sideOpen } from "./store.js";
 import { setUnauthorizedHandler } from "./github.js";
 import { sidebar } from "./components/sidebar.js";
 import { topbar } from "./components/topbar.js";
@@ -28,10 +28,6 @@ import { keepAudioOnly } from "./components/media.js";
 import { hasLoginCallback, completeLoginFromUrl } from "./login.js";
 
 const root = document.getElementById("app");
-
-// จอแคบ (มือถือ): เมนูซ้ายย่อเหลือไอคอนเสมอ
-const narrow = window.matchMedia("(max-width: 760px)");
-narrow.addEventListener("change", () => emit());
 
 const PAGES = {
   home: { title: "home.title", render: (ctx) => homePage(ctx) },
@@ -134,7 +130,7 @@ function render() {
   const page = PAGES[view] || PAGES.home;
   document.title = t(page.title) + " · " + t("site.title");
 
-  const app = page.full ? h("main", { id: "content", tabindex: "-1" }, page.render(ctx), toastBar()) : h("div", { class: "app" + (state.prefs.side && !narrow.matches ? "" : " side-collapsed") },
+  const app = page.full ? h("main", { id: "content", tabindex: "-1" }, page.render(ctx), toastBar()) : h("div", { class: "app" + (sideOpen() ? "" : " side-collapsed") },
     sidebar(ctx),
     h("div", { class: "main" },
       keyWarning(),

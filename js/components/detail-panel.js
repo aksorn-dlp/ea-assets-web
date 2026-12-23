@@ -3,11 +3,11 @@
 // → ไฟล์แก้ไข → ไฟล์อื่นของตัวละคร → ดาวน์โหลด / เปิดใน GitHub / คัดลอกที่อยู่ → ข้อมูลการเจน → ข้อมูลไฟล์ → ลบ
 
 import { h, icon, swapLabel } from "../dom.js";
-import { state, t, emit, assets, copyText, setUi, navigate, sizeText, durationText, whenText, roleName, saving, memberName, charsOf } from "../store.js";
+import { state, t, emit, assets, copyText, setUi, navigate, sizeText, durationText, whenText, roleName, saving, memberName, charsOf, webLink } from "../store.js";
 import { githubUrl } from "../github.js";
 import { saveDescription } from "../actions.js";
 import { toggleAudio, audioPlaying, audioPos, audioTrack, videoEl, downloadFile } from "./media.js";
-import { tagPicker } from "./tag-picker.js";
+import { tagPicker, withDraft } from "./tag-picker.js";
 import { charPicker } from "./char-picker.js";
 import { subInfo, kindLabel, charFieldOf } from "../categories.js";
 import { thumb } from "./thumb.js";
@@ -19,12 +19,12 @@ import { canView, openViewer } from "./image-viewer.js";
 // ค่าที่กำลังแก้ในกล่อง "แก้คำอธิบาย" แยกตามรหัสไฟล์ (กดไปดูไฟล์อื่นแล้วกลับมา สิ่งที่พิมพ์ค้างไว้ยังอยู่ ไม่หายเงียบ ๆ)
 const drafts = new Map();
 let draft = null; // ของไฟล์ที่เปิดอยู่ตอนนี้
-const snap = (d) => JSON.stringify([d.name, d.usage, d.tags, d.chars, d.mood]);
+const snap = (d) => JSON.stringify([d.name, d.usage, d.tags, d.chars, d.mood, d.tagDraft.trim()]);
 const dirty = (d) => !!d && snap(d) !== d.orig;
 
 // Esc ระหว่างแก้คำอธิบาย: ยกเลิกการแก้ (ถามก่อนถ้าพิมพ์อะไรไว้) ไม่ปิดทั้งแผง · คืนค่า true = จัดการแล้ว
 export function cancelEdit() {
-  if (!draft) return false;
+  if (!draft || state.route.view !== "library" || state.route.params.sel !== draft.code) return false; // กล่องแก้ไม่ได้อยู่บนจอ
   if (dirty(draft) && !confirm(t("d.discardEdit"))) return true;
   drafts.delete(draft.code);
   draft = null;
@@ -38,7 +38,7 @@ function editBox(a) {
   const savedKey = "saved-" + a.code;
   const save = async () => {
     const ok = await saving(() => saveDescription(a, {
-      name: d.name.trim() || a.name, usage: d.usage.trim() || null, tags: d.tags, characters: d.chars.slice(), character: d.chars[0] || null, mood: d.mood.trim() || null,
+      name: d.name.trim() || a.name, usage: d.usage.trim() || null, tags: withDraft(d.tags, d.tagDraft), characters: d.chars.slice(), character: d.chars[0] || null, mood: d.mood.trim() || null,
     }), t("d.editSaved") + " · " + t("save.later"));
     if (ok) { drafts.delete(d.code); draft = null; state.ui.copied = savedKey; emit(); }
   };
@@ -167,7 +167,7 @@ export function detailPanel(a, { blobUrl } = {}) {
         h("span", null, a.sourceLink ? t("d.sourceInDrive") : t("d.sourceInRepo", { size: sizeText(a.sourceBytes) })),
       ),
       a.sourceLink
-        ? h("a", { class: "btn-small accent", href: a.sourceLink, target: "_blank", rel: "noopener noreferrer" }, t("d.openLink"))
+        ? h("a", { class: "btn-small accent", href: webLink(a.sourceLink) || null, target: "_blank", rel: "noopener noreferrer" }, t("d.openLink"))
         : h("button", { class: "btn-small accent", type: "button", dataset: { key: "d-src-dl" }, onClick: () => downloadFile(a.path.split("/").slice(0, -1).join("/") + "/" + a.sourceFile, a.sourceFile) }, t("d.download")),
     ) : null,
     sibs.length ? h("div", { class: "d-sibs" },

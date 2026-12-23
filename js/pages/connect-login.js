@@ -6,6 +6,8 @@ import { state, t, emit } from "../store.js";
 import { startLogin } from "../auth.js";
 
 let going = false;
+// กดย้อนกลับจากหน้า GitHub: เบราว์เซอร์คืนหน้าเดิมทั้งหน้า ต้องเปิดปุ่มให้กดใหม่ได้
+window.addEventListener("pageshow", (e) => { if (e.persisted && going) { going = false; emit(); } });
 
 export function loginView(onUseKey) {
   const go = async () => {

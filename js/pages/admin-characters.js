@@ -17,10 +17,10 @@ export function adminCharactersPage() {
   const clean = draft.trim();
   const dup = clean && [...list, ...unlisted].some((n) => n.toLowerCase() === clean.toLowerCase());
 
-  const add = () => {
+  const add = async () => {
     if (!clean || dup) return;
-    setUi({ charDraft: "" });
-    saving(() => saveCharacters([...list, clean], "เพิ่มตัวละคร " + clean), t("chr.toastAdd", { name: clean }));
+    const ok = await saving(() => saveCharacters([...list, clean], "เพิ่มตัวละคร " + clean), t("chr.toastAdd", { name: clean }));
+    if (ok && state.ui.charDraft === draft) setUi({ charDraft: "" }); // บันทึกไม่สำเร็จ ชื่อที่พิมพ์ยังอยู่
   };
 
   const row = (name, n, listed) => h("div", { class: "member-row" },

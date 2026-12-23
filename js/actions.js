@@ -41,18 +41,31 @@ async function filesOf(a, root = "") {
 }
 
 // ---------- เพิ่มไฟล์ (วิธีที่ 2) ----------
-// files: [{ path, base64 }] (ไฟล์จริงและไฟล์แก้ไข) · meta: object · request: คำขอที่จะปิด (ถ้ามี)
-export async function uploadAsset({ asset, files, meta, request }) {
-  const changes = [
-    ...files,
-    { path: metaPath(asset), text: json(meta) },
-  ];
-  if (request) {
-    const req = await readJson("requests/" + request.id + ".json").catch(() => null);
-    if (req) changes.push({ path: "requests/" + request.id + ".json", text: json({ ...req, status: "done", doneBy: asset.code }) });
-  }
-  await commit("เพิ่ม " + meta.name, changes);
-  waitForCatalog();
+// เลขถัดไปจากไฟล์ที่อยู่ในคลังจริงตอนนี้ (รวมถังขยะ) และเลขที่เคยใช้
+// ไม่ใช้ catalog.json เพราะตามหลังการส่งไฟล์ราว 1 นาที อัปหลายไฟล์ติดกันจะได้รหัสซ้ำ
+async function freeCode(prefix, { ref, paths }) {
+  const used = await readJson("scripts/used-codes.json", ref).catch((e) => { if (e.kind === "notfound") return {}; throw e; });
+  const re = new RegExp("(?:^|/)" + prefix.toLowerCase() + "-(\\d{3})(?=[-./]|$)");
+  const nums = (await paths()).map((p) => Number(re.exec(p)?.[1] || 0));
+  const n = nums.reduce((m, x) => Math.max(m, x), used[prefix] || 0) + 1;
+  return prefix + " " + String(n).padStart(3, "0");
+}
+
+// build(code) → { asset, files: [{ path, base64 }], meta } · request: คำขอที่จะปิด (ถ้ามี) · คืน asset ที่ส่งเข้าคลังจริง
+export async function uploadAsset({ name, prefix, build, request }) {
+  let asset;
+  const sha = await commit("เพิ่ม " + name, async (at) => {
+    const made = build(await freeCode(prefix, at));
+    asset = made.asset;
+    const changes = [...made.files, { path: metaPath(asset), text: json(made.meta) }];
+    if (request) {
+      const req = await readJson("requests/" + request.id + ".json", at.ref).catch(() => null);
+      if (req) changes.push({ path: "requests/" + request.id + ".json", text: json({ ...req, status: "done", doneBy: asset.code }) });
+    }
+    return changes;
+  });
+  waitForCatalog(sha);
+  return asset;
 }
 
 // ---------- แก้คำอธิบาย (แก้ได้เฉพาะ name, usage, tags, characters, character, mood ห้ามแก้ code และ role) ----------
@@ -61,10 +74,10 @@ export async function saveDescription(a, patch) {
   const clean = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
   if (USE_SAMPLE) { Object.assign(a, clean); emit(); return; }
   const meta = await readMeta(a);
-  await commit("แก้คำอธิบาย " + a.code + " " + (clean.name || a.name), [{ path: metaPath(a), text: json({ ...meta, ...clean }) }]);
-  Object.assign(a, clean);
+  const sha = await commit("แก้คำอธิบาย " + a.code + " " + (clean.name || a.name), [{ path: metaPath(a), text: json({ ...meta, ...clean }) }]);
+  Object.assign(assets().find((x) => x.code === a.code) || a, clean);
   emit();
-  waitForCatalog();
+  waitForCatalog(sha);
 }
 
 // ---------- ถังขยะ: ย้ายไฟล์ ไฟล์ meta และไฟล์แก้ไขไปที่ _trash/<path เดิม> ใน commit เดียว ----------
@@ -76,9 +89,9 @@ export async function trashAsset(a, by) {
   for (const f of files) changes.push({ path: "_trash/" + f, from: f }, { path: f, remove: true });
   changes.push({ path: "_trash/" + metaPath(a), text: json({ ...meta, deletedAt: new Date().toISOString(), deletedBy: by }) });
   changes.push({ path: metaPath(a), remove: true });
-  await commit("ย้ายไปถังขยะ: " + a.code + " " + a.name, changes);
+  const sha = await commit("ย้ายไปถังขยะ: " + a.code + " " + a.name, changes);
   moveToTrash(a.code);
-  waitForCatalog();
+  waitForCatalog(sha);
 }
 
 export async function restoreAsset(x) {
@@ -91,9 +104,9 @@ export async function restoreAsset(x) {
   const changes = [];
   for (const f of files) changes.push({ path: f.replace(/^_trash\//, ""), from: f }, { path: f, remove: true });
   changes.push({ path: metaPath(a), text: json(meta) }, { path: "_trash/" + metaPath(a), remove: true });
-  await commit("กู้คืนจากถังขยะ: " + x.code + " " + x.name, changes);
+  const sha = await commit("กู้คืนจากถังขยะ: " + x.code + " " + x.name, changes);
   restoreFromTrash(x.code);
-  waitForCatalog();
+  waitForCatalog(sha);
 }
 
 // ลบถาวร (ผู้ดูแลยังกู้จากประวัติ git ได้) รหัสยังสงวนไว้ใน scripts/used-codes.json
@@ -103,9 +116,9 @@ export async function purgeAsset(x) {
   const files = await filesOf(a, "_trash");
   const changes = files.map((f) => ({ path: f, remove: true }));
   changes.push({ path: "_trash/" + metaPath(a), remove: true });
-  await commit("ลบถาวร: " + x.code + " " + x.name, changes);
+  const sha = await commit("ลบถาวร: " + x.code + " " + x.name, changes);
   purgeFromTrash(x.code);
-  waitForCatalog();
+  waitForCatalog(sha);
 }
 
 // ---------- จัดการคลัง › แท็ก ----------
@@ -116,7 +129,7 @@ async function rewriteTags(tag, fn, message, extra = []) {
     const meta = await readMeta(a);
     changes.push({ path: metaPath(a), text: json({ ...meta, tags: fn(meta.tags || []) }) });
   }
-  await commit(message, changes);
+  return commit(message, changes);
 }
 
 export async function acceptTag(tag, groupId) {
@@ -124,8 +137,7 @@ export async function acceptTag(tag, groupId) {
     const tags = await readJson("tags.json");
     const g = tags.groups.find((x) => x.id === groupId);
     if (g && !g.tags.includes(tag)) g.tags.push(tag);
-    await commit("รับแท็กใหม่: " + tag + " เข้ากลุ่ม " + (g?.name || groupId), [{ path: "tags.json", text: json(tags) }]);
-    waitForCatalog();
+    waitForCatalog(await commit("รับแท็กใหม่: " + tag + " เข้ากลุ่ม " + (g?.name || groupId), [{ path: "tags.json", text: json(tags) }]));
   }
   local.acceptTag(tag, groupId);
 }
@@ -134,17 +146,16 @@ export async function mergeTag(tag, into) {
   if (!USE_SAMPLE) {
     const tags = await readJson("tags.json");
     tags.aliases = { ...(tags.aliases || {}), [tag]: into };
-    await rewriteTags(tag, (list) => [...new Set(list.map((x) => (x === tag ? into : x)))], "รวมแท็ก " + tag + " เข้ากับ " + into, [{ path: "tags.json", text: json(tags) }]);
+    const sha = await rewriteTags(tag, (list) => [...new Set(list.map((x) => (x === tag ? into : x)))], "รวมแท็ก " + tag + " เข้ากับ " + into, [{ path: "tags.json", text: json(tags) }]);
     state.tags.aliases = tags.aliases;
-    waitForCatalog();
+    waitForCatalog(sha);
   }
   local.mergeTag(tag, into);
 }
 
 export async function dropTag(tag) {
   if (!USE_SAMPLE) {
-    await rewriteTags(tag, (list) => list.filter((x) => x !== tag), "ไม่ใช้แท็ก " + tag);
-    waitForCatalog();
+    waitForCatalog(await rewriteTags(tag, (list) => list.filter((x) => x !== tag), "ไม่ใช้แท็ก " + tag));
   }
   local.dropTag(tag);
 }
@@ -181,15 +192,15 @@ export async function saveMemberName(login, name) {
 // ---------- จัดการคลัง › ของมาตรฐาน: แก้ standard.json และย้ายค่า role ใน meta ใน commit เดียว ----------
 async function saveStandard(message, mutate, roleMoves = []) {
   if (USE_SAMPLE) return;
-  const standard = await readJson("standard.json").catch(() => ({ slots: [] }));
+  // เริ่มจากรายการว่างได้เฉพาะตอนที่ยังไม่มีไฟล์จริง ๆ · อ่านไม่ได้เพราะเหตุอื่นต้องหยุด ไม่อย่างนั้นช่องเดิมจะถูกเขียนทับหมด
+  const standard = await readJson("standard.json").catch((e) => { if (e.kind === "notfound") return { slots: [] }; throw e; });
   mutate(standard);
   const changes = [{ path: "standard.json", text: json(standard) }];
   for (const { asset, role } of roleMoves) {
     const meta = await readMeta(asset);
     changes.push({ path: metaPath(asset), text: json({ ...meta, role }) });
   }
-  await commit(message, changes);
-  waitForCatalog();
+  waitForCatalog(await commit(message, changes));
 }
 
 export async function setSlotFile(slotId, code) {
@@ -222,10 +233,11 @@ export async function deleteSlot(slotId) {
 }
 
 export async function addSlot(def) {
-  const id = local.addSlot(def);
+  const id = local.newSlotId();
   await saveStandard("เพิ่มช่องของมาตรฐาน: " + def.name, (std) => {
     std.slots.push({ id, name: def.name, when: def.when, sub: def.sub, code: null });
   });
+  local.addSlot({ id, ...def }); // บันทึกสำเร็จแล้วค่อยแสดงในหน้าเว็บ
   return id;
 }
 

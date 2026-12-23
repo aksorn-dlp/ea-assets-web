@@ -5,14 +5,16 @@
 import { h, icon } from "../dom.js";
 import { state, t } from "../store.js";
 
+// แท็กที่พิมพ์ค้างไว้โดยยังไม่กด Enter: นับรวมตอนกดส่งหรือบันทึก (ไม่ให้หายเงียบ ๆ)
+export function withDraft(tags, draft) {
+  const raw = (draft || "").trim();
+  const v = state.tags.aliases?.[raw] || raw;
+  return v && !tags.includes(v) ? [...tags, v] : tags;
+}
+
 // tags: array ที่แก้ได้ · onChange(newTags) · open/onToggle: เมนูเปิดอยู่ไหม
 export function tagPicker({ tags, draft, open, onChange, onDraft, onToggle, idPrefix = "up" }) {
   const inputId = idPrefix + "-tag-input"; // หน้าต่างเพิ่มไฟล์กับกล่องแก้คำอธิบายใช้ id คนละตัว
-  const aliases = state.tags.aliases || {};
-  const add = (raw) => {
-    const v = (aliases[raw.trim()] || raw.trim());
-    if (v && !tags.includes(v)) onChange([...tags, v]);
-  };
 
   return h("div", { class: "tag-field" },
     h("label", { for: inputId, class: "field-label" }, t("up.tags") + " ", h("span", { class: "muted" }, t("up.tagsNote"))),
@@ -32,7 +34,13 @@ export function tagPicker({ tags, draft, open, onChange, onDraft, onToggle, idPr
         dataset: { key: inputId },
         onInput: (e) => onDraft(e.target.value),
         onKeydown: (e) => {
-          if (e.key === "Enter") { e.preventDefault(); add(e.target.value); onDraft(""); }
+          if (e.key === "Enter") {
+            e.preventDefault();
+            const next = withDraft(tags, e.target.value);
+            onDraft(""); // ล้างช่องก่อน แล้วค่อยเพิ่มแท็ก (การเพิ่มแท็กวาดช่องใหม่จากค่านี้)
+            e.target.value = "";
+            if (next !== tags) onChange(next);
+          }
           if (e.key === "Backspace" && !e.target.value && tags.length) onChange(tags.slice(0, -1));
         },
       }),

@@ -4,13 +4,13 @@
 
 import { imageHasAlpha } from "./image-alpha.js";
 import { h, icon } from "../dom.js";
-import { state, t, emit, assets, nextCodeFor, addAssetLocal, navigate, sizeText, loadData, toast } from "../store.js";
+import { state, t, emit, assets, nextCodeFor, addAssetLocal, navigate, sizeText, toast, webLink } from "../store.js";
 import { uploadAsset } from "../actions.js";
 import { toBase64 } from "../github.js";
 import { KINDS, SUBS, subsOf, subInfo, kindLabel, catKey, charFieldOf } from "../categories.js";
 import { USE_SAMPLE } from "../config.js";
 import { thumb } from "./thumb.js";
-import { tagPicker } from "./tag-picker.js";
+import { tagPicker, withDraft } from "./tag-picker.js";
 import { charPicker } from "./char-picker.js";
 import { gradeText } from "./card.js";
 import { genFresh, genHasInput, genMeta, genBox } from "./upload-gen.js";
@@ -69,7 +69,7 @@ export function openUpload(request) {
 // มีข้อมูลที่พิมพ์/เลือกไว้แล้วไหม (ไม่นับคำอธิบายที่เติมให้เองจากคำขอของ Claude)
 function hasInput() {
   const prefill = U.request ? t("up.reqFor", { what: U.request.what }) : "";
-  return !!(U.file || U.name.trim() || U.tags.length || U.chars.length || U.grades.length || (U.desc.trim() && U.desc !== prefill) || U.srcFile || U.srcLink.trim() || genHasInput(U));
+  return !!(U.file || U.name.trim() || U.tags.length || U.tagDraft.trim() || U.chars.length || U.grades.length || (U.desc.trim() && U.desc !== prefill) || U.srcFile || U.srcLink.trim() || genHasInput(U));
 }
 
 // เมนูแท็กเปิดอยู่: Esc ปิดเมนูก่อน แล้วโฟกัสกลับที่ปุ่ม "+ เลือก" (คืนค่า true = ปิดเมนูแล้ว)
@@ -159,6 +159,12 @@ function fileProblem() {
   return null;
 }
 
+// จำนวนเฟรมและ fps ของ sprite sheet ต้องเป็นเลขเต็มตั้งแต่ 1 ขึ้นไป · ลิงก์ไฟล์แก้ไขต้องเป็นลิงก์เว็บ
+const count = (v) => /^[1-9]\d{0,3}$/.test(String(v).trim());
+const spriteOn = () => U.sprite && subInfo(U.sub)?.kind === "image" && U.info?.ext !== "gif";
+const spriteOk = () => !spriteOn() || (count(U.frames) && count(U.fps));
+const linkOk = () => U.srcMode !== "link" || !U.srcLink.trim() || !!webLink(U.srcLink);
+
 const slugOk = () => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(U.slug);
 
 function currentCode() {
@@ -168,24 +174,49 @@ function currentCode() {
 
 function fileName(code) {
   const e = U.info?.ext === "jpeg" ? "jpg" : U.info?.ext || ext(U.file?.name || "");
-  return code.toLowerCase().replace(" ", "-") + "-" + (U.slug || "file") + (U.sub === "brand/templates" ? "" : "." + e);
+  return code.toLowerCase().replace(" ", "-") + "-" + (U.slug || "file") + "." + e;
 }
 
 async function submit() {
-  set({ sending: true });
-  // กันรหัสชน: อ่าน catalog.json ล่าสุดอีกครั้งก่อนส่ง ถ้าเลขที่จะใช้ถูกคนอื่นใช้ไปแล้วให้เลื่อนเป็นเลขถัดไป
-  const before = currentCode();
-  if (!USE_SAMPLE) await loadData();
-  const code = currentCode();
-  const renumbered = code !== before;
+  set({ sending: true, tags: withDraft(U.tags, U.tagDraft), tagDraft: "" });
+  const shown = currentCode();
+  try {
+    let asset;
+    if (USE_SAMPLE) asset = describe(shown).asset;
+    else {
+      const main = await toBase64(U.file);
+      const src = U.srcMode === "file" && U.srcFile ? await toBase64(U.srcFile) : "";
+      // กันรหัสชน: รหัสจริงออกตอนส่ง จากไฟล์ที่อยู่ในคลังขณะนั้น (อาจเลื่อนจากที่แสดงไว้ ถ้ามีคนส่งก่อน)
+      asset = await uploadAsset({
+        name: U.name.trim(), prefix: subInfo(U.sub).prefix, request: U.request,
+        build: (code) => {
+          const d = describe(code);
+          const files = [{ path: d.asset.path, base64: main }];
+          if (d.meta.sourceFile) files.push({ path: U.sub + "/" + d.meta.sourceFile, base64: src });
+          return { ...d, files };
+        },
+      });
+    }
+    addAssetLocal(asset);
+    if (!U) return; // (กันไว้) หน้าต่างถูกปิดระหว่างส่ง
+    set({ sending: false, done: { code: asset.code, path: asset.path, sub: U.sub, renumbered: asset.code !== shown } });
+  } catch (e) {
+    if (!e?.kind) console.error(e);
+    toast(t("save.fail") + " " + (e?.kind ? e.message : t("save.failOther")), { ms: 12000 });
+    if (U) set({ sending: false });
+  }
+}
+
+// ข้อมูลที่จะเขียนเข้าคลังของรหัสนี้: meta = ไฟล์ .meta.json · asset = รายการที่แสดงในหน้าเว็บทันที
+function describe(code) {
   const file = fileName(code);
   const path = U.sub + "/" + file;
   const s = subInfo(U.sub);
   const isImage = s.kind === "image";
-  const frames = isImage && U.sprite && U.info?.width
+  const frames = spriteOn() && U.info?.width
     ? { w: Math.round(U.info.width / U.frames), h: U.info.height, n: Number(U.frames), fps: Number(U.fps) } : null;
   const sourceFile = U.srcMode === "file" && U.srcFile ? file.replace(/\.[^.]+$/, "") + ".source." + ext(U.srcFile.name) : null;
-  const sourceLink = U.srcMode === "link" && U.srcLink.trim() ? U.srcLink.trim() : null;
+  const sourceLink = (U.srcMode === "link" && webLink(U.srcLink)) || null;
   const by = state.login || t("up.noKeyName");
   const gen = genMeta(U); // ข้อมูลการเจนที่กรอกเอง (ไม่กรอก = null)
 
@@ -204,21 +235,7 @@ async function submit() {
     format: (U.info?.ext === "jpeg" ? "jpg" : U.info?.ext || "").toUpperCase(), updatedAt: new Date().toISOString(),
     color: null, sha256: U.info?.sha256 || null,
   };
-
-  try {
-    if (!USE_SAMPLE) {
-      const files = [{ path, base64: await toBase64(U.file) }];
-      if (sourceFile) files.push({ path: U.sub + "/" + sourceFile, base64: await toBase64(U.srcFile) });
-      await uploadAsset({ asset, files, meta, request: U.request });
-    }
-    addAssetLocal(asset);
-    if (!U) return; // (กันไว้) หน้าต่างถูกปิดระหว่างส่ง
-    set({ sending: false, done: { code, path, sub: U.sub, renumbered } });
-  } catch (e) {
-    if (!e?.kind) console.error(e);
-    toast(t("save.fail") + " " + (e?.kind ? e.message : t("save.failOther")), { ms: 12000 });
-    if (U) set({ sending: false });
-  }
+  return { meta, asset };
 }
 
 function orientation() {
@@ -323,7 +340,7 @@ function sourceBox() {
       h("button", { type: "button", class: "chip-x", "aria-label": t("up.srcRemove"), dataset: { key: "up-src-x" }, onClick: () => set({ srcFile: null, srcMode: "" }) }, icon("close"))) : null,
     U.srcMode === "link" ? h("input", {
       type: "url", name: "source-link", autocomplete: "off", inputmode: "url", "aria-label": t("up.srcLinkAria"), placeholder: t("up.srcLinkPh"),
-      value: U.srcLink, dataset: { key: "up-src-url" }, onInput: (e) => { U.srcLink = e.target.value; },
+      value: U.srcLink, dataset: { key: "up-src-url" }, onInput: (e) => set({ srcLink: e.target.value }),
     }) : null,
     h("span", { class: "up-hint" }, t("up.srcNote")),
   );
@@ -372,8 +389,8 @@ function rightColumn() {
           h("input", { type: "checkbox", checked: U.sprite, dataset: { key: "up-sprite" }, onChange: (e) => set({ sprite: e.target.checked }) }),
           t("up.sprite")),
         U.sprite ? [
-          h("label", { class: "num" }, t("up.frames"), h("input", { type: "number", min: 1, inputmode: "numeric", name: "frames", value: U.frames, dataset: { key: "up-frames" }, onInput: (e) => { U.frames = e.target.value; } })),
-          h("label", { class: "num" }, t("up.fps"), h("input", { type: "number", min: 1, inputmode: "numeric", name: "fps", value: U.fps, dataset: { key: "up-fps" }, onInput: (e) => { U.fps = e.target.value; } })),
+          h("label", { class: "num" }, t("up.frames"), h("input", { type: "text", inputmode: "numeric", autocomplete: "off", name: "frames", value: U.frames, dataset: { key: "up-frames" }, onInput: (e) => set({ frames: e.target.value }) })),
+          h("label", { class: "num" }, t("up.fps"), h("input", { type: "text", inputmode: "numeric", autocomplete: "off", name: "fps", value: U.fps, dataset: { key: "up-fps" }, onInput: (e) => set({ fps: e.target.value }) })),
         ] : null,
       ) : null,
     ),
@@ -416,6 +433,8 @@ export function uploadDialog() {
     !U.sub ? t("up.missCat") : null,
     !U.name.trim() ? t("up.missName") : null,
     charFieldOf(U.sub) === "required" && !U.chars.length ? t("up.missChar") : null,
+    !spriteOk() ? t("up.missSprite") : null,
+    !linkOk() ? t("up.missLink") : null,
     problem || (U.file && !slugOk()) ? t("up.missFix") : null,
   ].filter(Boolean);
   const ready = !missing.length && !U.checking && !U.sending;

@@ -2,7 +2,7 @@
 // หน้าเว็บอ่านจาก store แล้ววาดใหม่ทุกครั้งที่ store เปลี่ยน
 
 import { USE_SAMPLE } from "./config.js";
-import { isConnected, readJson, whoAmI, syncSavedImages } from "./github.js";
+import { isConnected, readJson, whoAmI, syncSavedImages, includesCommit } from "./github.js";
 import { GRADES_DEFAULT, catMatches } from "./categories.js";
 
 const PREF_KEY = "ea-assets-prefs";
@@ -209,6 +209,12 @@ export function navigate(view, params = {}, { replace = false } = {}) {
   }
 }
 
+// ---------- เมนูซ้าย ----------
+// จอแคบ (มือถือ): เมนูซ้ายย่อเหลือไอคอนเสมอ หมวดย่อยไปอยู่เหนือการ์ดแทน
+const narrow = window.matchMedia("(max-width: 760px)");
+narrow.addEventListener("change", () => emit());
+export const sideOpen = () => state.prefs.side && !narrow.matches;
+
 // ---------- โหมดสว่าง/มืด ----------
 // ค่าเริ่มต้นตามเครื่อง กดสลับแล้วจำไว้ใน localStorage
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -296,8 +302,11 @@ export async function loadData() {
         whoAmI().catch(() => null),
       ]);
       state.needsKey = false;
-      state.catalog = catalog;
-      syncSavedImages(catalog.assets);
+      // เพิ่งแก้คลังไป แต่ catalog.json ยังไม่รวมการแก้นั้น: ใช้รายการในหน้าเว็บต่อ ไม่ให้ไฟล์ที่เพิ่งแก้เด้งกลับ
+      if (!state.catalog || await isCurrent(catalog)) {
+        state.catalog = catalog;
+        syncSavedImages(catalog.assets);
+      }
       state.tags = tags;
       state.standard = standard;
       if (grades?.grades?.length) state.grades = grades.grades;
@@ -315,24 +324,40 @@ export async function loadData() {
   emit();
 }
 
-// หลังส่งไฟล์หรือแก้ข้อมูล: รอ GitHub Action สร้าง catalog.json ใหม่ (เช็กทุก 15 วินาที นานสุด 2 นาที)
+// หลังส่งไฟล์หรือแก้ข้อมูล: รอ GitHub Action สร้าง catalog.json ใหม่ (เช็กทุก 15 วินาที นานสุด 3 นาที)
+// sha = commit ที่เพิ่งส่ง · catalog ที่สร้างก่อน commit นี้ยังไม่ใช้ (แก้หลายอย่างติดกัน หน้าเว็บจะไม่เด้งกลับไปของเก่า)
+const WAIT_MS = 180000;
 let pollTimer;
-export function waitForCatalog() {
+let pending = null; // { sha, at, before }
+
+async function isCurrent(fresh) {
+  const p = pending;
+  if (!p || Date.now() - p.at > WAIT_MS) return true;
+  if (!fresh.builtFrom) return fresh.generatedAt !== p.before; // catalog รุ่นเก่าที่ยังไม่บอกว่าสร้างจาก commit ไหน
+  const ok = await includesCommit(fresh.builtFrom, p.sha).catch(() => false);
+  if (pending !== p) return false; // ระหว่างตรวจมีการแก้ใหม่อีก
+  if (ok) pending = null;
+  return ok;
+}
+
+export function waitForCatalog(sha) {
   if (USE_SAMPLE) return;
   clearTimeout(pollTimer);
-  const before = state.catalog?.generatedAt;
+  const mine = pending = { sha, at: Date.now(), before: state.catalog?.generatedAt };
   const started = Date.now();
   const tick = async () => {
     try {
       const fresh = await readJson("catalog.json");
-      if (fresh.generatedAt !== before) {
+      const current = await isCurrent(fresh);
+      if (pending && pending !== mine) return; // มีการแก้ใหม่กว่า รอบของการแก้นั้นดูแลต่อ
+      if (current) {
         state.catalog = fresh;
         syncSavedImages(fresh.assets);
         emit();
         return;
       }
     } catch { /* ลองใหม่รอบหน้า */ }
-    if (Date.now() - started < 120000) pollTimer = setTimeout(tick, 15000);
+    if (Date.now() - started < WAIT_MS) pollTimer = setTimeout(tick, 15000);
   };
   pollTimer = setTimeout(tick, 15000);
 }
@@ -370,6 +395,16 @@ export function addAssetLocal(asset) {
   emit();
 }
 
+// ลิงก์ที่ผู้ใช้วาง: เติม https:// ให้ถ้าไม่ได้ใส่ · ไม่ใช่ลิงก์เว็บ = ""
+export function webLink(raw) {
+  const s = (raw || "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : "https://" + s);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.href : "";
+  } catch { return ""; }
+}
+
 // ---------- ข้อมูลที่คำนวณจาก catalog ----------
 export const assets = () => state.catalog?.assets ?? [];
 export const requests = () => (state.catalog?.requests ?? []).filter((r) => r.status !== "done");
@@ -391,6 +426,8 @@ export function daysAgo(iso) {
   if (!iso) return Infinity;
   return Math.round((startOfDay(new Date()) - startOfDay(new Date(iso))) / 86400000);
 }
+// เรียงใหม่ไปเก่า: เทียบเป็นเวลาจริง (วันที่ในคลังเป็นเวลาไทย +07:00 ส่วนไฟล์ที่เพิ่งอัปเป็น UTC เทียบเป็นข้อความไม่ได้)
+export const byNewest = (x, y) => (Date.parse(y.updatedAt) || 0) - (Date.parse(x.updatedAt) || 0);
 export const isNew = (a) => daysAgo(a.updatedAt) === 0;
 
 export function whenText(iso) {

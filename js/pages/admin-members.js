@@ -19,9 +19,10 @@ export function adminMembersPage() {
     const saved = members[login] || "";
     const draft = drafts[login] ?? saved;
     const changed = draft.trim() !== saved;
-    const save = () => {
-      setUi({ memberDraft: { ...drafts, [login]: undefined } });
-      saving(() => saveMemberName(login, draft), draft.trim() ? t("mb.toastSaved", { login, name: draft.trim() }) : t("mb.toastCleared", { login }));
+    const save = async () => {
+      const ok = await saving(() => saveMemberName(login, draft), draft.trim() ? t("mb.toastSaved", { login, name: draft.trim() }) : t("mb.toastCleared", { login }));
+      // ล้างที่พิมพ์ไว้เมื่อบันทึกสำเร็จเท่านั้น (และไม่ได้พิมพ์ต่อระหว่างรอ)
+      if (ok && state.ui.memberDraft?.[login] === draft) setUi({ memberDraft: { ...state.ui.memberDraft, [login]: undefined } });
     };
     return h("div", { class: "member-row" },
       h("div", { class: "member-who" },

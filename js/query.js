@@ -1,6 +1,6 @@
 // กฎค้นหาและกรองในหน้าคลังสื่อ (ใช้ร่วมกับตัวเลขบนเมนูและปุ่มตัวกรอง)
 
-import { assets, gradeOk, memberName, characterList, charsOf } from "./store.js";
+import { assets, gradeOk, memberName, characterList, charsOf, byNewest } from "./store.js";
 import { catMatches } from "./categories.js";
 
 // ค่าตัวกรองทั้งหมดอยู่ใน URL: #/library?cat=image&char=Lucas,Emma&mot=animated
@@ -80,7 +80,7 @@ export function libraryList(params) {
   return items.slice().sort((x, y) =>
     sort === "name" ? x.name.localeCompare(y.name, "th")
       : sort === "code" ? x.code.localeCompare(y.code, "en", { numeric: true })
-        : (y.updatedAt || "").localeCompare(x.updatedAt || ""));
+        : byNewest(x, y));
 }
 
 export function activeFilterCount(params) {

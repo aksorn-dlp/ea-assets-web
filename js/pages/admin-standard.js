@@ -28,6 +28,7 @@ function slotCard(sl) {
   const ui = state.ui;
   const item = sl.code ? assets().find((a) => a.code === sl.code) : null;
   const open = ui.slotOpen === sl.id, edit = ui.slotEdit === sl.id, del = ui.slotDel === sl.id;
+  const sd = ui.slotDraft || { name: sl.name, when: sl.when }; // ค่าที่กำลังแก้ (ยังไม่บันทึก ช่องจริงไม่เปลี่ยน)
   const cands = assets().filter((a) => a.sub === sl.sub && a.code !== sl.code);
 
   return h("article", { class: "slot" },
@@ -35,8 +36,8 @@ function slotCard(sl) {
       h("div", { class: "slot-thumb" }, item ? thumb(item) : h("div", { class: "slot-empty" }, t("st.empty"))),
       h("div", { class: "slot-text" },
         edit ? [
-          h("input", { class: "slot-name-input", "aria-label": t("st.name"), name: "slot-name", autocomplete: "off", value: sl.name, dataset: { key: "sl-name-" + sl.id }, onInput: (e) => { sl.name = e.target.value; } }),
-          h("input", { class: "slot-when-input", "aria-label": t("st.when"), name: "slot-when", autocomplete: "off", value: sl.when, dataset: { key: "sl-when-" + sl.id }, onInput: (e) => { sl.when = e.target.value; } }),
+          h("input", { class: "slot-name-input", "aria-label": t("st.name"), name: "slot-name", autocomplete: "off", value: sd.name, dataset: { key: "sl-name-" + sl.id }, onInput: (e) => { sd.name = e.target.value; } }),
+          h("input", { class: "slot-when-input", "aria-label": t("st.when"), name: "slot-when", autocomplete: "off", value: sd.when, dataset: { key: "sl-when-" + sl.id }, onInput: (e) => { sd.when = e.target.value; } }),
         ] : [
           h("b", { class: "slot-name" }, sl.name),
           h("span", { class: "slot-when" }, sl.when + " · " + subLabel(sl.sub)),
@@ -53,7 +54,12 @@ function slotCard(sl) {
       }, item ? t("st.change") : t("st.choose")),
       h("button", {
         class: "btn-small", type: "button", dataset: { key: "sl-edit-" + sl.id },
-        onClick: () => { if (edit) saving(() => editSlot(sl.id, { name: sl.name.trim() || sl.name, when: sl.when }), t("st.toastEdit", { name: sl.name.trim() || sl.name })); setUi({ slotEdit: edit ? "" : sl.id, slotOpen: "", slotDel: "" }); },
+        onClick: async () => {
+          if (!edit) return setUi({ slotEdit: sl.id, slotDraft: { name: sl.name, when: sl.when }, slotOpen: "", slotDel: "" });
+          const name = sd.name.trim() || sl.name;
+          const ok = await saving(() => editSlot(sl.id, { name, when: sd.when }), t("st.toastEdit", { name }));
+          if (ok && state.ui.slotEdit === sl.id) setUi({ slotEdit: "" });
+        },
       }, edit ? t("st.done") : t("st.rename")),
       h("button", {
         class: "btn-small danger" + (del ? " armed" : ""), type: "button", dataset: { key: "sl-del-" + sl.id },

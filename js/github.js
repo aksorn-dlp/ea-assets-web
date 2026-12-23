@@ -171,8 +171,9 @@ export async function testAppAccess(token) {
 export const whoAmI = () => request("/user");
 
 // ไฟล์ JSON ในคลัง (catalog.json, tags.json, standard.json, grades.json)
-export async function readJson(path) {
-  const res = await request(`/repos/${OWNER}/${REPO}/contents/${enc(path)}?ref=${BRANCH}`, { raw: true });
+// ref: อ่านจาก commit ที่ระบุ (ไม่ใส่ = ล่าสุดของ branch)
+export async function readJson(path, ref = BRANCH) {
+  const res = await request(`/repos/${OWNER}/${REPO}/contents/${enc(path)}?ref=${ref}`, { raw: true });
   return JSON.parse(await res.text());
 }
 
@@ -204,17 +205,20 @@ export async function syncSavedImages(assets) {
   try { for (const k of await cache.keys()) if (!valid.has(k.url)) await cache.delete(k); } catch { /* ลบไม่ได้ไม่เป็นไร */ }
 }
 
+// GitHub ส่งทุกไฟล์มาเป็นชนิดกลาง ๆ เบราว์เซอร์เดาภาพและเสียงเองได้ ยกเว้น SVG ที่ต้องบอกชนิดให้ตรงถึงจะแสดง
+const typed = (path, blob) => (/\.svg$/i.test(path) ? blob.slice(0, blob.size, "image/svg+xml") : blob);
+
 async function loadBlob(path) {
   const key = versions.has(path) ? keyFor(path) : "";
   const cache = key ? await openCache() : null;
   try {
     const hit = await cache?.match(key);
-    if (hit) return await hit.blob();
+    if (hit) return typed(path, await hit.blob());
   } catch { /* อ่านที่เก็บไว้ไม่ได้ โหลดใหม่ */ }
   const res = await request(`/repos/${OWNER}/${REPO}/contents/${enc(path)}?ref=${BRANCH}`, { raw: true });
   const blob = await res.blob();
   if (cache && mayKeep()) cache.put(key, new Response(blob)).catch(() => {}); // พื้นที่เต็ม = ไม่เก็บ ใช้งานต่อได้
-  return blob;
+  return typed(path, blob);
 }
 
 // ไฟล์จริง เป็น Blob (เก็บไว้ในหน่วยความจำ ไม่โหลดซ้ำ)
@@ -243,30 +247,35 @@ export async function listDir(path) {
 // ---------- เขียน: ทุกการกดเป็น commit เดียว (Git Trees API) ----------
 // changes: [{ path, text }] เขียนไฟล์ข้อความ · [{ path, base64 }] เขียนไฟล์ทั่วไป
 //          [{ path, from }] ย้าย/คัดลอกไฟล์เดิม (ใช้ blob เดิม ไม่ต้องอัปโหลดใหม่) · [{ path, remove: true }] ลบ
+// changes เป็นฟังก์ชันได้: ({ ref, paths }) => รายการ · เรียกใหม่ทุกรอบจาก commit ล่าสุด (ใช้ตอนออกรหัส กันรหัสซ้ำเมื่อส่งพร้อมกัน)
 export async function commit(message, changes, { retries = 2 } = {}) {
   const base = `/repos/${OWNER}/${REPO}/git`;
+  const sent = new Map(); // เนื้อหา → sha ที่อัปแล้ว (ลองใหม่จะได้ไม่ต้องอัปไฟล์เดิมซ้ำ)
   for (let attempt = 0; ; attempt++) {
     const ref = await request(`${base}/ref/heads/${BRANCH}`);
     const parent = ref.object.sha;
     const parentCommit = await request(`${base}/commits/${parent}`);
-    const needsTree = changes.some((c) => c.from);
-    const tree = needsTree ? await request(`${base}/trees/${parentCommit.tree.sha}?recursive=1`) : null;
-    const shaOf = (p) => tree?.tree.find((x) => x.path === p && x.type === "blob")?.sha;
+    let blobs = null; // path → sha ของทุกไฟล์ในคลัง (โหลดเมื่อต้องใช้)
+    const loadTree = async () => (blobs ??= new Map((await request(`${base}/trees/${parentCommit.tree.sha}?recursive=1`)).tree.filter((x) => x.type === "blob").map((x) => [x.path, x.sha])));
+    const list = typeof changes === "function" ? await changes({ ref: parent, paths: async () => [...(await loadTree()).keys()] }) : changes;
+    if (list.some((c) => c.from || c.remove)) await loadTree();
 
     const entries = [];
-    for (const c of changes) {
+    for (const c of list) {
+      if (c.remove && !blobs.has(c.path)) continue; // ไม่มีไฟล์นี้อยู่แล้ว (เช่น ไฟล์ที่ไม่มี meta) GitHub ไม่รับคำสั่งลบไฟล์ที่ไม่มี
       if (c.remove) { entries.push({ path: c.path, mode: "100644", type: "blob", sha: null }); continue; }
       if (c.from) {
-        const sha = shaOf(c.from);
+        const sha = blobs.get(c.from);
         if (!sha) throw new GitHubError("notfound", "ไม่พบไฟล์ " + c.from + " ในคลัง (อาจถูกย้ายไปแล้ว) กดปุ่ม “ซิงก์แล้ว” ที่เมนูซ้าย แล้วลองใหม่");
         entries.push({ path: c.path, mode: "100644", type: "blob", sha });
         continue;
       }
-      const blob = await request(`${base}/blobs`, {
+      const content = c.text ?? c.base64;
+      if (!sent.has(content)) sent.set(content, (await request(`${base}/blobs`, {
         method: "POST",
         body: c.text !== undefined ? { content: c.text, encoding: "utf-8" } : { content: c.base64, encoding: "base64" },
-      });
-      entries.push({ path: c.path, mode: "100644", type: "blob", sha: blob.sha });
+      })).sha);
+      entries.push({ path: c.path, mode: "100644", type: "blob", sha: sent.get(content) });
     }
     const newTree = await request(`${base}/trees`, { method: "POST", body: { base_tree: parentCommit.tree.sha, tree: entries } });
     const newCommit = await request(`${base}/commits`, { method: "POST", body: { message, tree: newTree.sha, parents: [parent] } });
@@ -279,6 +288,13 @@ export async function commit(message, changes, { retries = 2 } = {}) {
       throw e;
     }
   }
+}
+
+// commit นี้รวมอยู่ในประวัติของ head แล้วไหม (ใช้ดูว่า catalog.json สร้างหลังการแก้ของเราหรือยัง)
+export async function includesCommit(head, sha) {
+  if (head === sha) return true;
+  const r = await request(`/repos/${OWNER}/${REPO}/compare/${sha}...${head}?per_page=1`);
+  return r.status === "ahead" || r.status === "identical";
 }
 
 // อ่านไฟล์เป็น base64 สำหรับส่งขึ้น GitHub

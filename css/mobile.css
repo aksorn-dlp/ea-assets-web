@@ -52,7 +52,8 @@
   .copy-btn { padding: 0 8px; height: 32px; }
   .lib-grid, .lib-grid.size-m { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 10px; }
   .lib-grid.size-l { grid-template-columns: minmax(0, 1fr); }
-  .filter-menu { min-width: 200px; max-width: calc(100vw - 90px); }
+  /* เมนูตัวกรอง: แผ่นลอยติดขอบล่าง กว้างเต็มจอ (เปิดใต้ปุ่มแล้วปุ่มด้านขวาจะล้นจอ) */
+  .filter-menu { position: fixed; top: auto; left: 12px; right: 12px; bottom: 12px; max-height: 60vh; overflow-y: auto; }
   .detail { position: fixed; inset: 0; z-index: 30; margin: 0; border-radius: 0; border: 0; }
   .d-scroll { margin: 0; padding: 14px 16px 24px; scrollbar-gutter: auto; }
   .detail.anim-in { animation-name: detail-in-full; }

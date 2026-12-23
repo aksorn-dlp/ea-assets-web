@@ -1,7 +1,7 @@
 // หน้าคลังสื่อ: หัวเรื่อง + จำนวน + ชิปคำค้น + เรียงตาม → แถวตัวกรอง → การ์ด (เลื่อนในกรอบ) → แผงรายละเอียดขวา
 
 import { h, icon } from "../dom.js";
-import { state, t, assets, navigate } from "../store.js";
+import { state, t, assets, navigate, sideOpen } from "../store.js";
 import { KINDS, SUBS, subsOf, kindLabel, catMatches } from "../categories.js";
 import { libraryList, baseList, activeFilterCount } from "../query.js";
 import { filterRow } from "../components/filters.js";
@@ -30,7 +30,7 @@ export function libraryPage({ onAdd }) {
   const kind = cat.split("/")[0];
   const subs = KINDS.some((k) => k.key === kind) ? subsOf(kind) : [];
   const base = baseList(p);
-  const subRow = !state.prefs.side && subs.length
+  const subRow = !sideOpen() && subs.length
     ? h("div", { class: "sub-row", role: "group", "aria-label": t("lib.in", { kind: kindLabel(kind) }) },
         h("span", { class: "sub-row-label" }, t("lib.in", { kind: kindLabel(kind) })),
         [["", t("cat.all")], ...subs.map((s) => [s.sub.split("/")[1], s.label])].map(([key, label]) => {

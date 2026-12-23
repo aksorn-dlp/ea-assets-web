@@ -64,9 +64,8 @@ export function deleteSlot(slotId) {
   emit();
 }
 
-export function addSlot({ name, when, sub }) {
-  const id = "custom-" + Date.now().toString(36);
+export const newSlotId = () => "custom-" + Date.now().toString(36);
+export function addSlot({ id, name, when, sub }) {
   state.standard.slots.push({ id, name, when, sub, code: null });
   emit();
-  return id;
 }
