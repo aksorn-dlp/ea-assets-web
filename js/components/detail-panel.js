@@ -6,7 +6,7 @@ import { h, icon, swapLabel } from "../dom.js";
 import { state, t, emit, assets, copyText, setUi, navigate, sizeText, durationText, whenText, roleName, saving, memberName, charsOf } from "../store.js";
 import { githubUrl } from "../github.js";
 import { saveDescription } from "../actions.js";
-import { toggleAudio, audioPlaying, videoEl, downloadFile } from "./media.js";
+import { toggleAudio, audioPlaying, audioPos, audioTrack, videoEl, downloadFile } from "./media.js";
 import { tagPicker } from "./tag-picker.js";
 import { charPicker } from "./char-picker.js";
 import { subInfo, kindLabel, charFieldOf } from "../categories.js";
@@ -122,8 +122,8 @@ export function detailPanel(a, { blobUrl } = {}) {
         : h("div", { class: "d-stage-frame" }, thumb(a, { blobUrl }))),
     a.kind === "audio" ? h("div", { class: "d-player" },
       h("button", { class: "d-play" + (audioPlaying(a.path) ? " playing" : ""), type: "button", "aria-label": audioPlaying(a.path) ? t("d.pause") : t("d.play"), dataset: { key: "d-play" }, onClick: () => toggleAudio(a.path) }, icon("play"), icon("pause")),
-      h("div", { class: "d-track" }, h("div", { class: "d-progress" })),
-      h("span", { class: "d-time" }, "0:00 / " + durationText(a.duration || 0)),
+      audioTrack(a.path, a.duration || 0),
+      h("span", { class: "d-time" }, audioPos(a.path, a.duration || 0).text),
     ) : null,
     h("div", { class: "d-code-row" },
       h("div", { class: "d-code-box" }, h("span", { class: "d-label" }, t("d.code")), codeEl),

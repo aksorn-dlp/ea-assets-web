@@ -184,8 +184,11 @@
 .d-player { display: flex; align-items: center; gap: 12px; }
 .d-play { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 0; border-bottom: 4px solid var(--accent-edge); background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; }
 .d-play .icon { width: 15px; height: 15px; }
-.d-track { flex: 1 1 auto; height: 4px; border-radius: 2px; background: var(--surface-2); }
-.d-progress { width: 0; height: 100%; border-radius: 2px; background: var(--accent); }
+/* แถบเวลา: เส้นหนา 4px แต่พื้นที่กดสูง 28px กดและลากง่าย */
+.d-track { flex: 1 1 auto; position: relative; display: flex; align-items: center; height: 28px; border-radius: 4px; cursor: pointer; touch-action: none; }
+.d-track::before { content: ""; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--surface-2); }
+.d-progress { position: relative; width: 0; height: 4px; border-radius: 2px; background: var(--accent); }
+.d-progress::after { content: ""; position: absolute; right: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
 .d-time { font-family: var(--mono); font-size: var(--fs-caption); color: var(--ink-2); }
 .d-code-row { display: flex; align-items: center; gap: 12px; }
 .d-code-box { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
