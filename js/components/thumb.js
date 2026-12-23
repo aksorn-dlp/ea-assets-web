@@ -13,8 +13,9 @@ const io = "IntersectionObserver" in window ? new IntersectionObserver((entries)
   for (const e of entries) {
     if (!e.isIntersecting) continue;
     io.unobserve(e.target);
-    const { path, cover } = e.target.dataset;
-    fileUrl(path).then((url) => {
+    const { path, cover, full } = e.target.dataset;
+    // ภาพย่อโหลดไม่ได้ (เช่น ยังสร้างไม่เสร็จ) ใช้ไฟล์จริงแทน
+    fileUrl(path).catch((err) => { if (full) return fileUrl(full); throw err; }).then((url) => {
       if (!e.target.isConnected || e.target.querySelector("img")) return;
       e.target.prepend(h("img", { src: url, alt: "", class: cover === "1" ? "cover" : null, decoding: "async" }));
     }).catch(() => e.target.classList.add("load-failed"));
@@ -42,11 +43,14 @@ export function thumb(asset, { blobUrl = "", showDuration = false } = {}) {
 
   const isPicture = (asset.kind === "image" || ["brand/logos", "brand/covers"].includes(sub)) && (blobUrl || IMG_EXT.test(asset.path || ""));
   const cover = !asset.transparent && sub !== "brand/logos";
-  const url = blobUrl || (asset.path ? cachedUrl(asset.path) : "");
+  // รูปที่มีภาพย่อ (_thumbs/….webp) โหลดภาพย่อแทนไฟล์เต็ม · ไฟล์เต็มโหลดเมื่อกดดูภาพใหญ่หรือดาวน์โหลด
+  const small = isPicture && asset.thumb ? asset.thumb : "";
+  const url = blobUrl || (small && cachedUrl(small)) || (asset.path ? cachedUrl(asset.path) : "");
   if (isPicture && url) {
     el.append(h("img", { src: url, alt: "", class: cover ? "cover" : null, decoding: "async" }));
   } else if (isPicture && !USE_SAMPLE && io) {
-    el.dataset.path = asset.path;
+    el.dataset.path = small || asset.path;
+    if (small) el.dataset.full = asset.path;
     el.dataset.cover = cover ? "1" : "0";
     io.observe(el);
   } else if (asset.kind === "audio") {

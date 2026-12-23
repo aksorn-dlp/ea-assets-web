@@ -2,7 +2,7 @@
 // หน้าเว็บอ่านจาก store แล้ววาดใหม่ทุกครั้งที่ store เปลี่ยน
 
 import { USE_SAMPLE } from "./config.js";
-import { isConnected, readJson, whoAmI } from "./github.js";
+import { isConnected, readJson, whoAmI, syncSavedImages } from "./github.js";
 import { GRADES_DEFAULT, catMatches } from "./categories.js";
 
 const PREF_KEY = "ea-assets-prefs";
@@ -297,6 +297,7 @@ export async function loadData() {
       ]);
       state.needsKey = false;
       state.catalog = catalog;
+      syncSavedImages(catalog.assets);
       state.tags = tags;
       state.standard = standard;
       if (grades?.grades?.length) state.grades = grades.grades;
@@ -326,6 +327,7 @@ export function waitForCatalog() {
       const fresh = await readJson("catalog.json");
       if (fresh.generatedAt !== before) {
         state.catalog = fresh;
+        syncSavedImages(fresh.assets);
         emit();
         return;
       }

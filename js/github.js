@@ -24,6 +24,7 @@ export function saveToken(token, remember) {
 export function clearToken() {
   safe(() => { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(EXPIRY_KEY); });
   clearSession();
+  clearSavedImages();
 }
 // มีทางเข้าคลังในเครื่องนี้ไหม: กุญแจที่วางไว้ หรือบัตรผ่านจากการล็อกอินด้วย GitHub
 export const isConnected = () => !!getToken() || hasAppSession();
@@ -175,12 +176,52 @@ export async function readJson(path) {
   return JSON.parse(await res.text());
 }
 
+// ---------- รูปที่โหลดแล้ว เก็บไว้ในเบราว์เซอร์ (Cache API) เปิดเว็บครั้งหน้าไม่ต้องโหลดใหม่ ----------
+// เก็บเฉพาะรูป · ใช้ sha256 จาก catalog เป็นรุ่นของไฟล์: ไฟล์เปลี่ยนเมื่อไหร่ก็โหลดใหม่ · ออกจากระบบ = ลบทิ้งทั้งหมด
+const IMG_CACHE = "ea-images-v1";
+const versions = new Map(); // path → sha256
+const keyFor = (path) => `https://ea-assets.invalid/${enc(path)}?v=${versions.get(path)}`;
+// ไม่ได้ติ๊ก "จำ" กุญแจ (เครื่องที่ใช้ร่วมกัน) = ไม่เก็บรูปลงเครื่อง
+const mayKeep = () => hasAppSession() || !!safe(() => localStorage.getItem(TOKEN_KEY));
+const openCache = async () => { try { return mayKeep() ? await caches.open(IMG_CACHE) : null; } catch { return null; } };
+
+function clearSavedImages() {
+  versions.clear();
+  safe(() => caches.delete(IMG_CACHE).catch(() => {}));
+}
+
+// เรียกทุกครั้งที่ได้ catalog ใหม่: จำรุ่นของแต่ละรูป แล้วลบรูปที่ไม่ใช้แล้วออกจากเครื่อง
+export async function syncSavedImages(assets) {
+  versions.clear();
+  for (const a of assets || []) {
+    if (!a.sha256) continue;
+    if (a.thumb) versions.set(a.thumb, a.sha256);
+    if (/\.(png|jpe?g|gif|svg|webp)$/i.test(a.path || "")) versions.set(a.path, a.sha256);
+  }
+  const valid = new Set([...versions.keys()].map(keyFor));
+  const cache = await openCache();
+  if (!cache) return;
+  try { for (const k of await cache.keys()) if (!valid.has(k.url)) await cache.delete(k); } catch { /* ลบไม่ได้ไม่เป็นไร */ }
+}
+
+async function loadBlob(path) {
+  const key = versions.has(path) ? keyFor(path) : "";
+  const cache = key ? await openCache() : null;
+  try {
+    const hit = await cache?.match(key);
+    if (hit) return await hit.blob();
+  } catch { /* อ่านที่เก็บไว้ไม่ได้ โหลดใหม่ */ }
+  const res = await request(`/repos/${OWNER}/${REPO}/contents/${enc(path)}?ref=${BRANCH}`, { raw: true });
+  const blob = await res.blob();
+  if (cache && mayKeep()) cache.put(key, new Response(blob)).catch(() => {}); // พื้นที่เต็ม = ไม่เก็บ ใช้งานต่อได้
+  return blob;
+}
+
 // ไฟล์จริง เป็น Blob (เก็บไว้ในหน่วยความจำ ไม่โหลดซ้ำ)
 const blobCache = new Map();
 export function fileBlob(path) {
   if (!blobCache.has(path)) {
-    const p = request(`/repos/${OWNER}/${REPO}/contents/${enc(path)}?ref=${BRANCH}`, { raw: true })
-      .then((res) => res.blob())
+    const p = loadBlob(path)
       .catch((e) => { blobCache.delete(path); throw e; });
     blobCache.set(path, p);
   }
