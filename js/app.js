@@ -24,6 +24,7 @@ import { connectPage } from "./pages/connect.js";
 import { renewPage } from "./pages/renew.js";
 import { keyWarning } from "./components/key-warning.js";
 import { authEnabled } from "./auth.js";
+import { captureLibrary, playLibraryMotion } from "./motion.js";
 import { keepAudioOnly } from "./components/media.js";
 import { hasLoginCallback, completeLoginFromUrl } from "./login.js";
 
@@ -115,6 +116,7 @@ function render() {
   const typing = (active?.tagName === "INPUT" && ["text", "search", "url", "email", "tel", "password"].includes(active.type)) || active?.tagName === "TEXTAREA";
   const caret = typing ? [active.selectionStart, active.selectionEnd, active.scrollTop] : null;
   const hadDialog = !!root.querySelector(".overlay");
+  const before = lastView === "library" && state.route.view === "library" ? captureLibrary(root) : null;
   const scrolls = {};
   if (lastView === state.route.view) {
     for (const el of root.querySelectorAll("[data-scroll]")) scrolls[el.dataset.scroll] = el.scrollTop;
@@ -150,6 +152,7 @@ function render() {
   for (const el of root.querySelectorAll("[data-scroll]")) {
     if (scrolls[el.dataset.scroll]) el.scrollTop = scrolls[el.dataset.scroll];
   }
+  playLibraryMotion(root, before);
   const hasDialog = !!root.querySelector(".overlay");
   let restored = false;
   if (!hadDialog && hasDialog) {

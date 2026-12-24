@@ -1,6 +1,6 @@
 /* หน้าคลังสื่อ: หัวเรื่อง ตัวกรอง การ์ด แผงรายละเอียด หน้าต่างยืนยัน (ค่าจาก Library.dc.html) */
 
-.lib { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.lib { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .lib-head { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 6px 28px 14px; }
 .lib-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 40px; }
 .lib-title-row h1 { font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
@@ -94,6 +94,9 @@
 
 /* ---------- การ์ด ---------- */
 .lib-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 28px; }
+/* การ์ดแบบเดิมที่ซ้อนไว้ให้จางออกตอนเปิด/ปิดแผง (motion.js) */
+.lib-ghost { position: absolute; margin: 0; background: var(--page); pointer-events: none; overflow: hidden; scrollbar-gutter: stable; }
+.lib-ghost .lib-item { content-visibility: visible; }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 20px 18px; }
 .lib-grid.size-s { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px 12px; }
 .lib-grid.size-l { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -161,7 +164,7 @@
 /* ---------- แผงรายละเอียด ---------- */
 /* กรอบนอกไม่เลื่อน (.detail) · ข้างใน .d-scroll เลื่อนเอง โดยเว้นระยะ 6px จากขอบ แถบเลื่อนจึงไม่ทับมุมโค้ง */
 .detail {
-  flex: 0 0 380px; min-height: 0; overflow: hidden; margin: 12px 16px 16px 0;
+  position: relative; flex: 0 0 380px; min-height: 0; overflow: hidden; margin: 12px 16px 16px 0;
   border-radius: var(--r-dialog); background: var(--surface); border: 2px solid var(--card-border); border-bottom-width: 4px;
   display: flex; flex-direction: column;
 }

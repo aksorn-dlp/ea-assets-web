@@ -37,7 +37,8 @@ export function thumb(asset, { blobUrl = "", showDuration = false } = {}) {
   const small = isPicture && asset.thumb ? asset.thumb : "";
   const url = blobUrl || (small && cachedUrl(small)) || (asset.path ? cachedUrl(asset.path) : "");
   if (isPicture && url) {
-    el.append(h("img", { src: url, alt: "", class: cover ? "cover" : null, decoding: "async" }));
+    // โหลดไว้แล้ว: ให้ภาพขึ้นพร้อมหน้าที่วาดใหม่ (async จะมีจังหวะว่างก่อนภาพขึ้น ดูเหมือนกระพริบ)
+    el.append(h("img", { src: url, alt: "", class: cover ? "cover" : null, decoding: "sync" }));
   } else if (isPicture && !USE_SAMPLE && io) {
     el.dataset.path = small || asset.path;
     if (small) el.dataset.full = asset.path;
@@ -49,7 +50,7 @@ export function thumb(asset, { blobUrl = "", showDuration = false } = {}) {
     // วิดีโอที่มีภาพปก (GitHub Action ตัดเฟรมไว้ใน _thumbs/) · พื้นเข้มระหว่างรอโหลด + ป้ายเล่นตรงกลาง ให้รู้ว่าเป็นวิดีโอ
     el.classList.add("video-thumb");
     const turl = cachedUrl(asset.thumb);
-    if (turl) el.append(h("img", { src: turl, alt: "", class: "cover", decoding: "async" }));
+    if (turl) el.append(h("img", { src: turl, alt: "", class: "cover", decoding: "sync" }));
     else if (USE_SAMPLE) el.append(h("img", { src: asset.thumb, alt: "", class: "cover", decoding: "async", onError: (e) => e.target.remove() }));
     else if (io) { el.dataset.path = asset.thumb; el.dataset.cover = "1"; io.observe(el); }
     el.append(h("span", { class: "play-badge", "aria-hidden": "true" }, svg("0 0 24 24", [{ d: "M9 6.5l9 5.5-9 5.5z", fill: "currentColor" }])));
