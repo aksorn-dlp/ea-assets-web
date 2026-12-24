@@ -96,11 +96,11 @@
 .lib-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 28px; }
 /* การ์ดแบบเดิมที่ซ้อนไว้ให้จางออกตอนเปิด/ปิดแผง (motion.js) */
 .lib-ghost { position: absolute; margin: 0; background: var(--page); pointer-events: none; overflow: hidden; scrollbar-gutter: stable; }
-.lib-ghost .lib-item { content-visibility: visible; }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 20px 18px; }
 .lib-grid.size-s { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px 12px; }
 .lib-grid.size-l { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.lib-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 240px; }
+/* ไม่ใช้ content-visibility: auto เพราะหน้าวาดใหม่ทุกครั้งที่กดการ์ด ความสูงโดยประมาณของแถวนอกจอไม่ตรงจริง ตำแหน่งเลื่อนจึงขยับทีละนิด */
+.lib-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lib-thumb {
   position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--r-btn); overflow: hidden;
   background: var(--tile); color: var(--ink); text-align: left; transition: box-shadow 0.15s ease;
