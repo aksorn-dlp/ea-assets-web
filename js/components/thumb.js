@@ -9,6 +9,29 @@ import { fileUrl, cachedUrl } from "../github.js";
 import { audioArt } from "./audio-art.js";
 
 // โหลดภาพจริงเฉพาะการ์ดที่เลื่อนมาเห็นบนจอ (IntersectionObserver) โหลดแล้วเก็บไว้ ไม่โหลดซ้ำ
+// หน้าวาดใหม่ทุกครั้ง ถ้าสร้าง <img> ใหม่ด้วย เบราว์เซอร์อาจโหลดภาพซ้ำและเห็นเป็นกระพริบ
+// จึงเก็บ <img> ที่โหลดเสร็จแล้วไว้หมุนใช้: ใบหนึ่งอยู่บนหน้าเดิม (กำลังจางออก) อีกใบขึ้นหน้าใหม่
+const pool = new Map();    // url → [<img>]
+const taken = new Set();   // หยิบไปแล้วในการวาดรอบนี้ แต่ยังไม่ได้ขึ้นหน้า
+function newImg(url) {
+  const img = h("img", { alt: "", decoding: "sync", src: url });
+  pool.set(url, [...(pool.get(url) || []), img]);
+  return img;
+}
+function takeImg(url, cover) {
+  const img = (pool.get(url) || []).find((x) => !x.isConnected && !taken.has(x)) || newImg(url);
+  if (!taken.size) queueMicrotask(() => taken.clear());
+  taken.add(img);
+  img.className = cover ? "cover" : "";
+  return img;
+}
+// โหลดครั้งแรก: รอให้เสร็จก่อนนำขึ้นการ์ด แล้วเตรียมใบสำรองไว้
+async function prepare(url) {
+  if (pool.has(url)) return;
+  const img = newImg(url);
+  await new Promise((done) => { img.onload = img.onerror = done; });
+  newImg(url);
+}
 const IMG_EXT = /\.(png|jpe?g|gif|svg|webp)$/i;
 const io = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
   for (const e of entries) {
@@ -16,9 +39,10 @@ const io = "IntersectionObserver" in window ? new IntersectionObserver((entries)
     io.unobserve(e.target);
     const { path, cover, full } = e.target.dataset;
     // ภาพย่อโหลดไม่ได้ (เช่น ยังสร้างไม่เสร็จ) ใช้ไฟล์จริงแทน
-    fileUrl(path).catch((err) => { if (full) return fileUrl(full); throw err; }).then((url) => {
+    fileUrl(path).catch((err) => { if (full) return fileUrl(full); throw err; }).then(async (url) => {
+      await prepare(url);
       if (!e.target.isConnected || e.target.querySelector("img")) return;
-      e.target.prepend(h("img", { src: url, alt: "", class: cover === "1" ? "cover" : null, decoding: "async" }));
+      e.target.prepend(takeImg(url, cover === "1"));
     }).catch(() => e.target.classList.add("load-failed"));
   }
 }, { rootMargin: "200px" }) : null;
@@ -37,8 +61,7 @@ export function thumb(asset, { blobUrl = "", showDuration = false } = {}) {
   const small = isPicture && asset.thumb ? asset.thumb : "";
   const url = blobUrl || (small && cachedUrl(small)) || (asset.path ? cachedUrl(asset.path) : "");
   if (isPicture && url) {
-    // โหลดไว้แล้ว: ให้ภาพขึ้นพร้อมหน้าที่วาดใหม่ (async จะมีจังหวะว่างก่อนภาพขึ้น ดูเหมือนกระพริบ)
-    el.append(h("img", { src: url, alt: "", class: cover ? "cover" : null, decoding: "sync" }));
+    el.append(blobUrl ? h("img", { src: url, alt: "", class: cover ? "cover" : null }) : takeImg(url, cover));
   } else if (isPicture && !USE_SAMPLE && io) {
     el.dataset.path = small || asset.path;
     if (small) el.dataset.full = asset.path;
@@ -50,7 +73,7 @@ export function thumb(asset, { blobUrl = "", showDuration = false } = {}) {
     // วิดีโอที่มีภาพปก (GitHub Action ตัดเฟรมไว้ใน _thumbs/) · พื้นเข้มระหว่างรอโหลด + ป้ายเล่นตรงกลาง ให้รู้ว่าเป็นวิดีโอ
     el.classList.add("video-thumb");
     const turl = cachedUrl(asset.thumb);
-    if (turl) el.append(h("img", { src: turl, alt: "", class: "cover", decoding: "sync" }));
+    if (turl) el.append(takeImg(turl, true));
     else if (USE_SAMPLE) el.append(h("img", { src: asset.thumb, alt: "", class: "cover", decoding: "async", onError: (e) => e.target.remove() }));
     else if (io) { el.dataset.path = asset.thumb; el.dataset.cover = "1"; io.observe(el); }
     el.append(h("span", { class: "play-badge", "aria-hidden": "true" }, svg("0 0 24 24", [{ d: "M9 6.5l9 5.5-9 5.5z", fill: "currentColor" }])));
