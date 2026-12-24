@@ -129,6 +129,12 @@ async function rewriteTags(tag, fn, message, extra = []) {
     const meta = await readMeta(a);
     changes.push({ path: metaPath(a), text: json({ ...meta, tags: fn(meta.tags || []) }) });
   }
+  // ไฟล์ในถังขยะด้วย ไม่อย่างนั้นกู้คืนแล้วแท็กเก่าจะติดกลับมา (catalog ไม่บอกแท็กของไฟล์ในถังขยะ จึงอ่านจาก meta)
+  await Promise.all(trashItems().map(async (x) => {
+    const path = "_trash/" + metaPath(x);
+    const meta = await readJson(path).catch((e) => { if (e.kind === "notfound") return null; throw e; });
+    if (meta?.tags?.includes(tag)) changes.push({ path, text: json({ ...meta, tags: fn(meta.tags) }) });
+  }));
   return commit(message, changes);
 }
 

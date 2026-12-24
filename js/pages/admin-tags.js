@@ -9,6 +9,7 @@ import { adminHead } from "./admin-standard.js";
 
 export function adminTagsPage() {
   const pend = newTags();
+  const busy = !!state.ui.saving; // บันทึกทีละอย่าง: ปิดปุ่มระหว่างบันทึก ไม่ให้กดแล้วเงียบ
   const open = state.ui.tagAct || "";
   const groups = state.tags.groups || [];
   const allTags = groups.flatMap((g) => g.tags);
@@ -23,10 +24,10 @@ export function adminTagsPage() {
       h("div", { class: "pend-top" },
         h("span", { class: "pend-tag" }, p.tag),
         h("span", { class: "spacer" }),
-        h("button", { class: "btn-small" + (addOpen ? " on" : ""), type: "button", "aria-expanded": addOpen ? "true" : "false", dataset: { key: "tg-add-" + p.tag }, onClick: () => tog("add") }, t("tg.accept")),
-        h("button", { class: "btn-small" + (mergeOpen ? " on" : ""), type: "button", "aria-expanded": mergeOpen ? "true" : "false", dataset: { key: "tg-merge-" + p.tag }, onClick: () => tog("merge") }, t("tg.merge")),
+        h("button", { class: "btn-small" + (addOpen ? " on" : ""), type: "button", disabled: busy, "aria-expanded": addOpen ? "true" : "false", dataset: { key: "tg-add-" + p.tag }, onClick: () => tog("add") }, t("tg.accept")),
+        h("button", { class: "btn-small" + (mergeOpen ? " on" : ""), type: "button", disabled: busy, "aria-expanded": mergeOpen ? "true" : "false", dataset: { key: "tg-merge-" + p.tag }, onClick: () => tog("merge") }, t("tg.merge")),
         h("button", {
-          class: "btn-small danger", type: "button", dataset: { key: "tg-drop-" + p.tag },
+          class: "btn-small danger", type: "button", disabled: busy, dataset: { key: "tg-drop-" + p.tag },
           // เอาแท็กออกจากหลายไฟล์พร้อมกัน ย้อนกลับเองไม่ได้ จึงถามก่อน
           onClick: () => { const n = codes.length; if (n && !confirm(t("tg.confirmDrop", { t: p.tag, n }))) return; setUi({ tagAct: "" }); saving(() => dropTag(p.tag), t("tg.toastDrop", { t: p.tag, n })); },
         }, t("tg.drop")),
@@ -38,14 +39,14 @@ export function adminTagsPage() {
       addOpen ? h("div", { class: "pend-pick" },
         h("span", { class: "pend-pick-label" }, t("tg.putIn")),
         groups.map((g) => h("button", {
-          class: "btn-small" + (p.suggestGroup === g.id ? " on" : ""), type: "button", dataset: { key: "tg-group-" + g.id },
+          class: "btn-small" + (p.suggestGroup === g.id ? " on" : ""), type: "button", disabled: busy, dataset: { key: "tg-group-" + g.id },
           onClick: () => { setUi({ tagAct: "" }); saving(() => acceptTag(p.tag, g.id), t("tg.toastAdd", { t: p.tag, g: g.name })); },
         }, g.name + (p.suggestGroup === g.id ? t("tg.suggest") : ""))),
       ) : null,
       mergeOpen ? h("div", { class: "pend-pick col" },
         h("span", { class: "pend-pick-label" }, t("tg.mergeHelp")),
         h("div", { class: "pill-list" }, allTags.map((x) => h("button", {
-          class: "pill" + (p.suggestMerge === x ? " on" : ""), type: "button", dataset: { key: "tg-into-" + x },
+          class: "pill" + (p.suggestMerge === x ? " on" : ""), type: "button", disabled: busy, dataset: { key: "tg-into-" + x },
           onClick: () => { const n = codes.length; setUi({ tagAct: "" }); saving(() => mergeTag(p.tag, x), t("tg.toastMerge", { t: p.tag, to: x, n })); },
         }, x))),
       ) : null,

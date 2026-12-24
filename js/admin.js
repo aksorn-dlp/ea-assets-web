@@ -1,9 +1,11 @@
 // งานของผู้ดูแล: ตรวจแท็กใหม่ และของมาตรฐาน (role)
 // ขั้นที่ 2 แก้ในหน่วยความจำเท่านั้น ขั้นที่ 3 แต่ละการกดจะเป็น 1 commit ที่แก้ tags.json / standard.json และ meta ของไฟล์ที่เกี่ยวข้อง
 
-import { state, emit, assets } from "./store.js";
+import { state, emit, assets, trashItems } from "./store.js";
 
 // ---------- แท็ก ----------
+// ไฟล์ในคลัง และไฟล์ที่เพิ่งย้ายไปถังขยะ (กู้คืนแล้วต้องได้แท็กที่แก้แล้ว)
+const withTrash = () => [...assets(), ...trashItems().map((x) => x._asset).filter(Boolean)];
 const pending = () => state.catalog?.newTags ?? [];
 const dropPending = (tag) => { state.catalog.newTags = pending().filter((x) => x.tag !== tag); };
 
@@ -18,7 +20,7 @@ export function acceptTag(tag, groupId) {
 
 // รวมกับแท็กเดิม: เปลี่ยนแท็กในทุกไฟล์ และจำไว้ใน aliases
 export function mergeTag(tag, into) {
-  for (const a of assets()) {
+  for (const a of withTrash()) {
     if (!a.tags?.includes(tag)) continue;
     a.tags = [...new Set(a.tags.map((x) => (x === tag ? into : x)))];
   }
@@ -29,7 +31,7 @@ export function mergeTag(tag, into) {
 
 // ไม่ใช้: ลบแท็กนั้นออกจากทุกไฟล์
 export function dropTag(tag) {
-  for (const a of assets()) if (a.tags?.includes(tag)) a.tags = a.tags.filter((x) => x !== tag);
+  for (const a of withTrash()) if (a.tags?.includes(tag)) a.tags = a.tags.filter((x) => x !== tag);
   dropPending(tag);
   emit();
 }

@@ -277,6 +277,7 @@ export async function commit(message, changes, { retries = 2 } = {}) {
       })).sha);
       entries.push({ path: c.path, mode: "100644", type: "blob", sha: sent.get(content) });
     }
+    if (!entries.length) return parent; // ไม่มีอะไรต้องแก้ (GitHub ไม่รับ commit เปล่า)
     const newTree = await request(`${base}/trees`, { method: "POST", body: { base_tree: parentCommit.tree.sha, tree: entries } });
     const newCommit = await request(`${base}/commits`, { method: "POST", body: { message, tree: newTree.sha, parents: [parent] } });
     try {
